@@ -3016,12 +3016,12 @@ function columnasGrilla(el) {
   const t = el ? getComputedStyle(el).gridTemplateColumns : '';
   return t && t !== 'none' ? t.split(' ').length : 1;
 }
-// App de Android (WebView de webtoapp): el user agent trae "; wv)". Se excluyen los navegadores
-// internos de Instagram/Facebook, que también son WebView. ?app=1 fuerza el modo app para probar.
+// App de Android de Runners Online: su user agent trae "RunnersOnlineApp". Antes se usaba "; wv)"
+// (cualquier WebView), pero eso confundía con la app a los navegadores internos de TikTok, X,
+// LinkedIn, Telegram, Gmail, etc., que también son WebView. ?app=1 fuerza el modo app para probar.
 const ES_APP = (() => {
   const ua = navigator.userAgent || '';
-  return /[?&]app=1\b/.test(location.search) || /webtoapp/i.test(ua) ||
-    (/; wv\)/.test(ua) && !/Instagram|FBAN|FBAV|FB_IAB|Line\//.test(ua));
+  return /[?&]app=1\b/.test(location.search) || /RunnersOnlineApp|webtoapp/i.test(ua);
 })();
 // Arma la lista intercalando una tarjeta de publicidad: en la app cada 10 tarjetas,
 // en la web del celular (una columna) cada 6, y en la compu cada 4 filas (cada fila tiene varias tarjetas).

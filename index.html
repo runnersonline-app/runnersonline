@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Runners Online</title>
+<!-- Vista previa al compartir el link (WhatsApp, Facebook, X) -->
+<meta name="description" content="Tus resultados de todas las carreras de Argentina, rankings, running teams y próximas carreras.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Runners Online">
+<meta property="og:title" content="Runners Online">
+<meta property="og:description" content="Tus resultados de todas las carreras de Argentina, rankings, running teams y próximas carreras.">
+<meta property="og:url" content="https://runnersonline.com.ar/">
+<meta property="og:image" content="https://xgfrrhfliojuqhohucua.supabase.co/storage/v1/object/public/branding/logo.png">
+<meta property="og:locale" content="es_AR">
+<meta name="twitter:card" content="summary">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;700&display=swap');
 *{margin:0;padding:0;box-sizing:border-box}
@@ -77,6 +87,10 @@ body{padding-top:env(safe-area-inset-top)}
 .race-table td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle;overflow-wrap:break-word;word-break:break-word}
 .race-table td:first-child{width:34%}
 .race-table td:nth-child(2){width:16%}
+.race-table th:first-child{width:36%} /* con tabla fija manda el encabezado: lugar para el nombre y el #puesto */
+.race-table th:nth-child(2){width:46px}
+.race-table th:nth-child(3){width:68px}
+.race-table td:nth-child(3){padding-left:4px;padding-right:4px;white-space:nowrap}
 .race-table tbody tr:last-child td{border-bottom:none}
 .race-table tbody tr:hover{background:var(--surface)}
 .dist-badge{display:inline-block;background:var(--border);color:var(--muted);border-radius:2px;padding:1px 5px;font-family:'DM Mono',monospace;font-size:9px}
@@ -102,6 +116,9 @@ body{padding-top:env(safe-area-inset-top)}
 .member-row:hover .member-name{color:var(--accent)}
 .member-name{font-size:12px;font-weight:500}
 .member-pace{font-family:'DM Mono',monospace;font-size:11px;color:var(--blue)}
+.tm-dists{display:flex;gap:4px}
+.tm-dist{width:32px;text-align:center;padding:3px 0;border-radius:4px;background:var(--accent);color:#1a1a1a;font-family:'DM Mono',monospace;font-size:10px;font-weight:600}
+.tm-dist.vacio{visibility:hidden}
 .races-list{display:flex;flex-direction:column;gap:8px;padding-top:10px}
 /* Caja para publicar en Pista (como Twitter): foto + texto en gris; el botón Post se pone verde al escribir */
 .composer{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px}
@@ -151,6 +168,14 @@ body{padding-top:env(safe-area-inset-top)}
 .race-card-name{font-weight:600;font-size:13px;margin-bottom:6px}
 .rc-titulo{display:flex;align-items:center;gap:8px;min-height:36px} /* mismo alto con o sin medalla */
 .rc-medalla{width:36px;height:36px;object-fit:contain;flex-shrink:0}
+/* Próximas carreras: alto fijo, el mismo del banner de publicidad (1000x250). Las distancias van en dos filas para que entren */
+#carrerasSectionList .race-card.rc-compacta{aspect-ratio:4/1;min-height:0;overflow:hidden;padding:8px 12px}
+#carrerasSectionList .rc-dists{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;gap:4px}
+#carrerasSectionList .rc-info .race-card-name,#carrerasSectionList .rc-meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* Historial de carreras: nombre y año, y a la derecha el puesto en su sexo (top 100) con el alto de esos dos renglones */
+.rc-carrera{display:flex;align-items:center;gap:8px}
+.rc-carrera-txt{min-width:0}
+.rc-top{margin-left:auto;flex-shrink:0;font-family:'Bebas Neue',sans-serif;font-size:30px;line-height:1;white-space:nowrap}
 .rk-medalla{width:58px;height:58px;object-fit:contain;flex-shrink:0}
 .race-meta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 .race-tag{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:2px 7px;font-size:10px;color:var(--muted);font-family:'DM Mono',monospace}
@@ -209,14 +234,78 @@ body{padding-top:env(safe-area-inset-top)}
 .feed-meta{flex:1}
 .feed-nombre{font-size:13px;font-weight:600}
 .feed-time{font-size:10px;color:var(--muted);margin-top:1px}
-.feed-contenido{font-size:13px;line-height:1.6;color:var(--text)}
+.feed-contenido{font-size:13px;line-height:1.6;color:var(--text);white-space:pre-line;overflow-wrap:anywhere}
+/* Menciones con @ y etiquetados: tocándolos se va al perfil */
+.mencion{color:var(--blue);font-weight:600;cursor:pointer}
+.mencion.sin-perfil{cursor:default}
+.mencion-caja{position:relative}
+.mencion-caja textarea{position:relative;z-index:1;display:block}
+.mencion-capa{position:absolute;top:0;left:0;width:100%;border-style:solid;border-color:transparent;color:transparent;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;pointer-events:none}
+.mencion-capa mark{background:var(--accent);color:transparent;border-radius:3px;box-shadow:0 0 0 2px var(--accent)}
+#mencionAc{position:fixed;z-index:1100;min-width:180px;max-width:min(280px,calc(100vw - 16px));background:var(--card);border:1px solid var(--border);border-radius:6px;max-height:240px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none}
+#mencionAc .ac-item{padding:7px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.feed-contenido a{color:var(--blue);text-decoration:none}
+.feed-contenido a:hover{text-decoration:underline}
+.link-prev{display:block;margin-top:10px;border:1px solid var(--border);border-radius:10px;overflow:hidden;color:var(--text);text-decoration:none;background:var(--surface)}
+.link-prev img{display:block;width:100%;max-height:300px;object-fit:cover;background:var(--bg)}
+.link-prev div{padding:8px 12px 10px}
+.link-prev small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.link-prev b{display:block;font-size:13px;line-height:1.35;margin-top:2px}
+.link-prev span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px}
 .feed-actions{display:flex;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .feed-action-btn{background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:5px;font-family:'DM Sans',sans-serif;font-size:12px;padding:4px 8px;border-radius:4px;transition:all .15s}
 .feed-action-btn:hover{color:var(--text);background:var(--surface)}
 .feed-action-btn.liked{color:var(--accent)}
 .feed-action-btn.liked i{color:var(--accent)}
+.reac-wrap{position:relative;display:flex;align-items:center;gap:6px}
+.reac-wrap .feed-action-btn.liked{color:var(--text);font-weight:700}
+.reac-emo{font-size:15px;line-height:1;display:inline-flex;align-items:center}
+.reac-svg{width:1em;height:1em;display:inline-block;vertical-align:middle}
+.reac-pb{display:inline-flex;align-items:center;justify-content:center;width:1.05em;height:1.05em;border-radius:50%;background:var(--accent);border:.07em solid #8a9300;box-sizing:border-box;line-height:1}
+.reac-pb b{font-family:'DM Sans',sans-serif;font-size:.42em;font-weight:800;color:#1a1a1a;letter-spacing:-.02em}
+.reac-resumen{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:1px;cursor:default}
+.reac-resumen b{font-weight:400;margin-left:4px}
+.reac-picker{position:absolute;bottom:calc(100% + 6px);left:0;z-index:20;display:flex;flex-wrap:wrap;gap:2px;width:max-content;max-width:min(292px,86vw);background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:6px}
+.reac-picker[hidden]{display:none}
+.reac-picker button{background:none;border:none;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer;transition:transform .12s,background .12s}
+.reac-picker button:hover{transform:scale(1.25);background:var(--bg)}
+.reac-picker button.sel{background:rgba(195,209,0,.25)}
 .follow-btn{margin-left:auto;background:none;border:1.5px solid var(--blue);border-radius:4px;padding:4px 10px;font-family:'DM Sans',sans-serif;font-size:10px;color:var(--blue);cursor:pointer;transition:all .15s;font-weight:600}
 .follow-btn.following{background:var(--blue);color:#000}
+/* ─── Mensajes privados ─── */
+.nav-btn{position:relative}
+.nav-badge{position:absolute;top:3px;left:calc(50% + 4px);background:#ff6b6b;color:#fff;border-radius:999px;min-width:16px;height:16px;font-size:9px;font-weight:700;line-height:16px;padding:0 4px;letter-spacing:0;text-align:center}
+@media (min-width: 900px){.nav-badge{position:static;margin-left:auto}}
+.msj-icono{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-left:10px;border-radius:50%;border:1.5px solid var(--accent);background:var(--accent);color:#1a1a1a;font-size:17px;cursor:pointer;vertical-align:middle;padding:0}
+.msj-icono:hover{background:none;color:var(--text)}
+.msj-aviso{margin:8px 0 6px;padding:7px 10px;border-radius:6px;background:rgba(195,209,0,.12);border:1px dashed var(--accent);font-size:11px;color:var(--muted)}
+.msj-seccion{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:14px 0 2px}
+.msj-conv{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.msj-conv:last-child{border-bottom:none}
+.msj-conv:hover .msj-conv-nombre span:first-child{color:var(--accent)}
+.msj-av{width:42px;height:42px;border-radius:50%;background:var(--card);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;color:var(--text)}
+.msj-av.team{border-radius:10px}
+.msj-conv-info{flex:1;min-width:0}
+.msj-conv-nombre{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.msj-conv-nombre span:last-child{font-size:10px;color:var(--muted);font-weight:400;flex-shrink:0;font-family:'DM Mono',monospace}
+.msj-conv-ultimo{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.msj-conv.no-leido .msj-conv-ultimo{color:var(--text);font-weight:600}
+.msj-punto{width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.msj-chat-hdr{display:flex;align-items:center;gap:12px;padding:6px 0 12px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.msj-chat-hdr .runner-name{margin:0;font-size:24px}
+.msj-chat{display:flex;flex-direction:column;gap:6px;padding-bottom:10px}
+.msj-dia{align-self:center;font-size:10px;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:999px;padding:2px 10px;margin:6px 0}
+.msj-burbuja{max-width:78%;padding:8px 12px;border-radius:16px;font-size:13px;line-height:1.4;word-wrap:break-word}
+.msj-burbuja .msj-hora{display:block;font-size:9px;color:var(--muted);margin-top:3px;text-align:right}
+.msj-burbuja.suyo{align-self:flex-start;background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msj-burbuja.mio{align-self:flex-end;background:var(--accent);color:#1a1a1a;border-bottom-right-radius:4px}
+.msj-burbuja.mio .msj-hora{color:#4a4f00}
+.screen .msj-escribir{order:5}
+.msj-escribir{display:flex;align-items:flex-end;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.msj-escribir textarea{flex:1;border:1.5px solid var(--border);border-radius:18px;padding:9px 14px;font-family:'DM Sans',sans-serif;font-size:13px;resize:none;outline:none;max-height:100px;overflow-y:auto;scrollbar-width:none;background:var(--card);color:var(--text)}
+.msj-escribir textarea:focus{border-color:var(--accent)}
+.msj-enviar{width:38px;height:38px;border-radius:50%;border:none;background:var(--accent);color:#1a1a1a;font-size:17px;cursor:pointer;flex-shrink:0}
+.msj-enviar:disabled{opacity:.4;cursor:default}
 
 /* ── AUTH MODAL ── */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:1000;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
@@ -377,6 +466,8 @@ body{padding-top:env(safe-area-inset-top)}
 #zdCard .zapa-img-wrap{display:block}
 .zapa-mini{width:22px;height:22px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid var(--border);vertical-align:middle;margin-left:5px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
 .zapa-mini.grande{width:36px;height:36px;margin-left:0;flex-shrink:0;font-size:18px}
+/* Historial del perfil: todas las filas con el alto de las que tienen zapa */
+.race-table.hist-perfil tbody td{height:53px}
 .zapa-add{display:inline-flex;align-items:center;gap:1px;border:1px dashed var(--border);border-radius:12px;padding:2px 6px;font-size:11px;color:var(--muted)}
 .mi-zapa{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
 .mi-zapa:last-child{border-bottom:none}
@@ -484,11 +575,14 @@ body{padding-top:env(safe-area-inset-top)}
   /* Publicidad en las grillas (Teams, Carreras, Zapas): mismo alto que las tarjetas de su fila. La imagen se ve
      entera (achicada) y lo que sobra se rellena con la misma imagen desenfocada: no se corta el logo ni quedan franjas blancas */
   #teamsLista .ad-img,.races-list .ad-img,.zapas-grid .ad-img{align-self:stretch;min-height:66px}
+  /* Próximas carreras: banner 1000x250, del mismo alto que las tarjetas (también 4:1). En los resultados no:
+     ahí las tarjetas son más altas y la proporción haría el banner más ancho que su columna, tapando la de al lado */
+  #carrerasSectionList .ad-img{min-height:0;aspect-ratio:4/1}
   #teamsLista .ad-img::before,.races-list .ad-img::before,.zapas-grid .ad-img::before{content:'';position:absolute;inset:-12px;background:var(--ad-bg) center/cover;filter:blur(14px);opacity:.7}
   #teamsLista .ad-img a,.races-list .ad-img a,.zapas-grid .ad-img a{position:absolute;inset:0}
   #teamsLista .ad-img img,.races-list .ad-img img,.zapas-grid .ad-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   /* Listas largas de una columna (feed, rankings): ancho cómodo de lectura, centradas */
-  #feedList,#rwLista,#rwPie,#notifList{max-width:760px;margin-left:auto;margin-right:auto}
+  #feedList,#rwLista,#rwPie,#notifList,#friendsCount,#feedTabs,#newPostArea{max-width:760px;margin-left:auto;margin-right:auto}
   /* Fotos de los corredores: el doble de grandes, a la izquierda, con el texto a la derecha alineado a la foto */
   .runner-hdr.show:has(#runAvatar){display:grid;grid-template-columns:140px 1fr;column-gap:26px}
   #runAvatar{width:140px!important;height:140px!important;margin:0!important;grid-column:1;grid-row:1}
@@ -632,13 +726,6 @@ body{padding-top:env(safe-area-inset-top)}
       <div class="autocomplete" id="ac"></div>
     </div>
   </div>
-  <div class="filters">
-    <div class="chip" data-f="has42" onclick="toggleF(this)">42K</div>
-    <div class="chip" data-f="has21" onclick="toggleF(this)">21K</div>
-    <div class="chip" data-f="r2" onclick="toggleF(this)">2+ carreras</div>
-    <div class="chip" data-f="sexM" onclick="toggleF(this)">Masc</div>
-    <div class="chip" data-f="sexF" onclick="toggleF(this)">Fem</div>
-  </div>
   <div class="content">
     <div id="runNav" style="display:none;gap:10px;align-items:center;padding-top:4px;margin-bottom:6px">
       <button class="home-btn" onclick="goBack()"><i class="ti ti-arrow-left"></i> Volver</button>
@@ -646,7 +733,7 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
     <div class="runner-hdr" id="runHdr">
       <div id="runInfo">
-      <div class="runner-name"><span id="runName"></span><span id="runFlag"></span><span id="runWaPos" class="wa-pos"></span></div>
+      <div class="runner-name"><span id="runName"></span><span id="runFlag"></span><span id="runWaPos" class="wa-pos"></span><span id="runMsj"></span></div>
       <div id="runFollowBox" style="display:none;margin:6px 0"></div>
       <div id="runBio" style="display:none;font-size:12px;color:var(--muted);line-height:1.4;margin:4px 0 8px;white-space:pre-wrap"></div>
       <div id="runInstagram" style="display:none;margin-bottom:8px"></div>
@@ -917,7 +1004,7 @@ body{padding-top:env(safe-area-inset-top)}
 
 <!-- FEED -->
 <div id="sc-feed" class="screen">
-  <div class="header" data-bg="FEED" style="border-bottom:1px solid var(--border)">
+  <div class="header" data-bg="PISTA" style="border-bottom:1px solid var(--border)">
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div>
         <h1 style="color:var(--accent)">Pista</h1>
@@ -932,7 +1019,7 @@ body{padding-top:env(safe-area-inset-top)}
   </div>
   <div class="content" style="padding-top:10px">
     <div id="friendsCount"></div>
-    <div style="display:flex;gap:8px;margin-bottom:12px">
+    <div id="feedTabs" style="display:flex;gap:8px;margin-bottom:12px">
       <div class="chip" id="feedTabTodo" data-tab="todo" onclick="switchFeedTab('todo')">La pista</div>
       <div class="chip" id="feedTabMine" data-tab="mine" onclick="switchFeedTab('mine')">Mi feed</div>
     </div>
@@ -1001,6 +1088,25 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
     <div id="notifList"></div>
   </div>
+</div>
+
+<!-- MENSAJES PRIVADOS -->
+<div id="sc-mensajes" class="screen">
+  <div class="header yellow" data-bg="MSJ">
+    <h1>Mensajes</h1>
+    <p>Tus conversaciones</p>
+  </div>
+  <div class="search-area" id="msjBuscarArea">
+    <div class="search-box">
+      <input type="text" id="msjBuscar" placeholder="Buscar o escribirle a un corredor..." autocomplete="off" oninput="msjBuscar(this.value)">
+    </div>
+  </div>
+  <div class="content" id="msjContenido"></div>
+  <div class="msj-escribir" id="msjEscribir" style="display:none">
+    <textarea id="msjTexto" rows="1" maxlength="2000" placeholder="Escribí un mensaje..." oninput="msjAjustar(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();msjEnviar()}"></textarea>
+    <button class="msj-enviar" id="msjEnviarBtn" onclick="msjEnviar()" disabled><i class="ti ti-send"></i></button>
+  </div>
+  <div class="bottom-nav" id="nav9"></div>
 </div>
 
 <!-- MODAL SERVICIO PROFESIONAL -->
@@ -1691,6 +1797,7 @@ sbClient.auth.onAuthStateChange(async (event, session) => {
     currentUser = session.user;
     hideModal('authModal');
     await loadProfile();
+    msjCargar().catch(() => {});
     if (sessionStorage.getItem('justLoggedIn')) {
       sessionStorage.removeItem('justLoggedIn');
       goTo('runners');
@@ -1701,6 +1808,8 @@ sbClient.auth.onAuthStateChange(async (event, session) => {
   if (event === 'SIGNED_OUT') {
     currentUser = null;
     currentProfile = null;
+    msjLista = []; msjUsuarios = {}; msjAbierta = null;
+    msjActualizarBadge();
     loadNotifBadge();
   }
 });
@@ -2022,12 +2131,18 @@ function getTimeAgo(dateStr) {
 }
 
 // ─── NAV ──────────────────────────────────────────────────────────────────────
-// Pista (feed) y Staff (ex Servicios) están ocultas por ahora: su código sigue, pero no
-// figuran en el menú y si se intenta entrar se redirige a Corredores.
-const SECCIONES_OCULTAS = ['feed', 'servicios'];
+// Staff (ex Servicios) y Zapas están ocultas por ahora: su código sigue, pero no figuran
+// en el menú y si se intenta entrar se redirige a Corredores.
+const SECCIONES_OCULTAS = ['servicios', 'zapas'];
+// Dentro de la app de Android (user agent "RunnersOnlineApp") la web no muestra su sección de
+// Mensajes: la app tiene la suya y quedarían dos.
+const EN_APP = /RunnersOnlineApp/i.test(navigator.userAgent);
+if (EN_APP) SECCIONES_OCULTAS.push('mensajes');
 const NAV = [
   {id:'runners',icon:'ti-run',label:'Corredores'},
   {id:'teams',icon:'ti-users',label:'Teams'},
+  {id:'feed',icon:'ti-layout-list',label:'Pista'},
+  {id:'mensajes',icon:'ti-mail',label:'Mensajes'},
   {id:'ranking',icon:'ti-chart-bar',label:'Ranking'},
   {id:'carreras',icon:'ti-flag',label:'Carreras'},
   {id:'zapas',icon:'ti-shoe',label:'Zapas'},
@@ -2035,15 +2150,15 @@ const NAV = [
 ];
 
 function buildNav(active) {
-  ['nav0','nav1','nav2','nav3','nav4','nav5','nav6','nav7','nav8'].forEach(nid => {
+  ['nav0','nav1','nav2','nav3','nav4','nav5','nav6','nav7','nav8','nav9'].forEach(nid => {
     const el = document.getElementById(nid); if (!el) return;
     // En la compu el menú es una barra a la izquierda, siempre abierta, con el logo arriba.
     // En el celular el logo no se ve.
     el.innerHTML = `<div class="nav-logo"><img src="${LOGO_URL}" alt="Runners Online"></div>`
-      + NAV.map(n => {
+      + NAV.filter(n => !SECCIONES_OCULTAS.includes(n.id)).map(n => {
       const isAct = n.id === active;
       const cls = isAct ? (n.id==='teams'||n.id==='feed'?'act-blue':n.id==='perfil'?'act-orange':'act-yellow') : '';
-      return `<button class="nav-btn ${cls}" title="${n.label}" onclick="goTo('${n.id}')"><i class="ti ${n.icon}"></i><span class="nav-lbl">${n.label}</span></button>`;
+      return `<button class="nav-btn ${cls}" title="${n.label}" onclick="goTo('${n.id}')"><i class="ti ${n.icon}"></i><span class="nav-lbl">${n.label}</span>${n.id === 'mensajes' ? msjBadgeHtml() : ''}</button>`;
     }).join('') + pieMenuHtml();
   });
 }
@@ -2059,7 +2174,8 @@ async function cargarImagenesLaterales() {
     const [rows] = await Promise.all([sbFetch('rpc/get_imagenes_laterales'), cargarPublicidades()]);
     const ads = PUBLICIDADES.filter(a => a.img_lateral).map(a =>
       `<div class="lat-ad"><span class="ad-lbl">Publicidad</span>${adLinkHtml(a, `<img src="${escHtml(a.img_lateral)}" alt="${escHtml(a.marca)}" loading="lazy">`)}</div>`).join('');
-    box.innerHTML = ads + (rows || []).map(r => r.seccion
+    // Las placas que llevan a una sección oculta (ej. 04-zapa--zapas.jpg) no se muestran
+    box.innerHTML = ads + (rows || []).filter(r => !SECCIONES_OCULTAS.includes(r.seccion)).map(r => r.seccion
       ? `<img class="ir" src="${escHtml(r.url)}" alt="Runners Online" loading="lazy" onclick="goTo('${escHtml(r.seccion)}')">`
       : `<img src="${escHtml(r.url)}" alt="Runners Online" loading="lazy">`).join('');
   } catch (e) {}
@@ -2085,6 +2201,7 @@ function applyScreen(id) {
   if (id === 'teams') loadTeams();
   if (id === 'runners') renderSimilares();
   if (id === 'feed') { loadFeed(); loadNotifBadge(); }
+  if (id === 'mensajes') initMensajesScreen();
   if (id === 'perfil') renderProfile();
   if (id === 'carreras') initCarrerasScreen();
   if (id === 'servicios') initServiciosScreen();
@@ -2277,7 +2394,8 @@ async function loadRunner(key) {
       seenArchivos.add(r.archivo_fuente);
       return true;
     });
-    const fechasMap = await loadFechasReales(filteredRows.map(r => r.archivo_fuente));
+    const [fechasMap, top100] = await Promise.all([loadFechasReales(filteredRows.map(r => r.archivo_fuente)), cargarTop100Sexo(key)]);
+    currentRunnerTop100 = top100;
     let races = filteredRows
       .map(r => {
         const { year, dist } = parseArchivo(r.archivo_fuente);
@@ -2329,6 +2447,12 @@ async function loadRunner(key) {
       const avatarHtml = `<img id="runAvatar" src="${runnerProfile.avatar_url}" onclick="openAvatarLightbox('${runnerProfile.avatar_url.replace(/'/g,"\\'")}')" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);margin-bottom:8px;display:block;cursor:pointer">`;
       document.getElementById('runHdr').insertAdjacentHTML('afterbegin', avatarHtml);
     }
+
+    // Sobre para mandarle un mensaje: solo si el corredor tiene cuenta (si no, no hay a quién le llegue)
+    // y no es el propio perfil
+    document.getElementById('runMsj').innerHTML = !EN_APP && runnerProfile?.id && runnerProfile.id !== currentUser?.id
+      ? `<button class="msj-icono" title="Mandar mensaje" onclick="abrirChatCon('${runnerProfile.id}','${encAttr(info.runner || '')}')"><i class="ti ti-mail"></i></button>`
+      : '';
 
     const runFollowBox = document.getElementById('runFollowBox');
     if (currentUser && runnerProfile?.id && runnerProfile.id !== currentUser.id) {
@@ -2577,6 +2701,19 @@ function renderCompareResult() {
   </div>`;
 }
 
+// Puesto dentro del sexo de cada carrera, solo si está entre los primeros 100 ({ archivo: puesto })
+let currentRunnerTop100 = {}, miTop100 = {};
+async function cargarTop100Sexo(key) {
+  try {
+    const rows = await sbFetch('top100_sexo', { runner_key: `eq.${key}`, select: 'archivo_fuente,pos' });
+    return Object.fromEntries(rows.map(r => [r.archivo_fuente, r.pos]));
+  } catch (e) { return {}; }
+}
+function celdaCarrera(rc, puestos) {
+  const puesto = puestos[rc.archivo_fuente];
+  return `<div class="rc-carrera"><div class="rc-carrera-txt">${rc.label}<br><span style="color:var(--muted);font-size:9px;font-family:'DM Mono',monospace">${rc.year}</span></div>${puesto ? `<span class="rc-top" title="Puesto ${puesto} en su sexo">#${puesto}</span>` : ''}</div>`;
+}
+
 function renderRaceHistoryTable(racesList) {
   if (!racesList.length) {
     document.getElementById('raceBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted);font-size:11px;padding:12px">Sin carreras de esa distancia</td></tr>';
@@ -2588,7 +2725,7 @@ function renderRaceHistoryTable(racesList) {
   document.getElementById('raceBody').innerHTML = racesList.map(rc => {
     const isBest = rc.pm === minP && rc.pm < 999 && !CARRERAS_FUERA_RANKING.has(rc.archivo_fuente);
     // (la barra de ritmo se sacó: en su lugar va la zapa, igual que en "Mi perfil")
-    return `<tr onclick="verClasificacion('${(rc.archivo_fuente||'').replace(/'/g,"\\'")}', currentRunnerKey, decodeURIComponent('${encAttr(rc.label)}'), '${rc.dist}', '${rc.year}')" style="cursor:pointer"><td style="font-size:11px;font-weight:500">${rc.label}<br><span style="color:var(--muted);font-size:9px;font-family:'DM Mono',monospace">${rc.year}</span></td><td><span class="dist-badge">${rc.dist}k</span></td><td class="time-val">${rc.time}${badgeRecord(rc.archivo_fuente, currentRunnerKey)}</td><td class="pace-val">${rc.pace}${isBest&&rc.pace!=='—'?'<span class="best-tag">PR</span>':''}</td><td class="col-pts">${rc.wa ? rc.wa.toLocaleString('es-AR') : '—'}</td><td style="text-align:center">${zapaCarreraIcono(currentRunnerZapas[rc.archivo_fuente], true)}</td></tr>`;
+    return `<tr onclick="verClasificacion('${(rc.archivo_fuente||'').replace(/'/g,"\\'")}', currentRunnerKey, decodeURIComponent('${encAttr(rc.label)}'), '${rc.dist}', '${rc.year}')" style="cursor:pointer"><td style="font-size:11px;font-weight:500">${celdaCarrera(rc, currentRunnerTop100)}</td><td><span class="dist-badge">${rc.dist}k</span></td><td class="time-val">${rc.time}${badgeRecord(rc.archivo_fuente, currentRunnerKey)}</td><td class="pace-val">${rc.pace}${isBest&&rc.pace!=='—'?'<span class="best-tag">PR</span>':''}</td><td class="col-pts">${rc.wa ? rc.wa.toLocaleString('es-AR') : '—'}</td><td style="text-align:center">${zapaCarreraIcono(currentRunnerZapas[rc.archivo_fuente], true)}</td></tr>`;
   }).join('');
 }
 
@@ -2817,6 +2954,12 @@ async function showTeam(name) {
   }
 }
 
+// Cuadraditos 42K 21K 10K 5K: se ve el de cada distancia que el corredor corrió (los lugares quedan fijos para que se alineen)
+const DISTS_TEAM = [42, 21, 10, 5];
+function distsCorridasHtml(dists) {
+  return `<div class="tm-dists">${DISTS_TEAM.map(d => `<span class="tm-dist${dists?.has(d) ? '' : ' vacio'}">${d}K</span>`).join('')}</div>`;
+}
+
 // Integrantes del team (incluye a los que se sumaron o salieron desde la app, una vez refrescado)
 async function cargarIntegrantesTeam(name, isOwner) {
     const rows = await sbFetchAll('corredores_team_canon', { team_canonico: `eq.${name}`, select: 'runner,runner_key,time,archivo_fuente', order: 'id.asc' });
@@ -2824,8 +2967,9 @@ async function cargarIntegrantesTeam(name, isOwner) {
     const members = {};
     rows.forEach(r => {
       const key = r.runner_key || r.runner;
-      if (!members[key]) members[key] = { name: r.runner, key, bestPm: 999, bestPace: null };
+      if (!members[key]) members[key] = { name: r.runner, key, bestPm: 999, bestPace: null, dists: new Set() };
       const dist = parseFloat((r.archivo_fuente||'').replace('.csv','').split('_').pop());
+      if (dist && r.time) members[key].dists.add(dist);
       if (dist && r.time && !CARRERAS_FUERA_RANKING.has(r.archivo_fuente)) { const p = calcPace(r.time, dist); if (p && p.pm < members[key].bestPm) { members[key].bestPm = p.pm; members[key].bestPace = p.pace; } }
     });
     const memberList = Object.values(members).sort((a,b) => a.bestPm-b.bestPm);
@@ -2838,9 +2982,35 @@ async function cargarIntegrantesTeam(name, isOwner) {
       ? `<button class="tm-quitar" title="Quitar del team" onclick="event.stopPropagation();teamQuitar(decodeURIComponent('${encAttr(m.key)}'),decodeURIComponent('${encAttr(m.name)}'))"><i class="ti ti-x"></i></button>`
       : '';
     document.getElementById('tdMembers').innerHTML = memberList.length
-      ? memberList.map(m => `<div class="member-row" onclick="goToRunner(decodeURIComponent('${encAttr(m.key)}'),decodeURIComponent('${encAttr(m.name)}'))"><div class="member-name">${m.name}</div><div style="display:flex;align-items:center;gap:6px"><div class="member-pace">${m.bestPace||'—'} <small style="color:var(--muted);font-size:9px">/km</small></div>${quitarBtn(m)}</div></div>`).join('')
+      ? memberList.map(m => `<div class="member-row" onclick="goToRunner(decodeURIComponent('${encAttr(m.key)}'),decodeURIComponent('${encAttr(m.name)}'))"><div class="member-name">${m.name}</div><div style="display:flex;align-items:center;gap:6px">${distsCorridasHtml(m.dists)}${quitarBtn(m)}</div></div>`).join('')
       : '<div style="color:var(--muted);font-size:12px;padding:16px 0">Todavía no hay integrantes</div>';
+    completarDistsTeam(name, memberList); // sin await: la lista ya se ve y los cuadraditos se completan después
     return memberList;
+}
+
+// Los cuadraditos cuentan TODAS las carreras de cada integrante, no solo las que corrió con el team
+// (muchos CSV no traen team). Se buscan de a 40 corredores y se actualizan en la lista ya mostrada.
+async function completarDistsTeam(name, memberList) {
+  try {
+    const keys = memberList.map(m => m.key).filter(Boolean);
+    const porKey = new Map(memberList.map(m => [m.key, m]));
+    const grupos = [];
+    for (let i = 0; i < keys.length; i += 40) grupos.push(keys.slice(i, i + 40));
+    // Todos los grupos a la vez (en un team grande son ~7 pedidos)
+    const res = await Promise.all(grupos.map(g => sbFetchAll('corredores', {
+      select: 'runner_key,archivo_fuente',
+      runner_key: `in.(${g.map(k => '"' + k.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(',')})`,
+      time: 'not.is.null', archivo_fuente: 'not.is.null'
+    }).catch(() => [])));
+    if (document.getElementById('tdName').textContent !== name) return; // ya se abrió otro team
+    res.flat().forEach(r => {
+      const d = parseFloat((r.archivo_fuente || '').replace('.csv', '').split('_').pop());
+      if (d) porKey.get(r.runner_key)?.dists.add(d);
+    });
+    document.querySelectorAll('#tdMembers .member-row .tm-dists').forEach((el, i) => {
+      if (memberList[i]) el.outerHTML = distsCorridasHtml(memberList[i].dists);
+    });
+  } catch (e) {}
 }
 
 const DIAS_SEMANA = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
@@ -3986,8 +4156,9 @@ async function renderTeamPosts(name, isOwner, canView) {
 
   const list = posts.length
     ? posts.map(p => `<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px">
-        <div style="font-size:12px;line-height:1.4">${p.mensaje}</div>
-        ${p.imagen_url?`<img src="${p.imagen_url}" style="width:100%;border-radius:6px;margin-top:8px;max-height:220px;object-fit:cover">`:''}
+        <div class="feed-contenido" style="font-size:12px;line-height:1.4">${textoConLinks(p.mensaje)}</div>
+        ${p.imagen_url?'':vistaPreviaSlot(p.mensaje)}
+        ${p.imagen_url?`<img src="${escHtml(p.imagen_url)}" style="display:block;width:100%;border-radius:6px;margin-top:8px;max-height:520px;object-fit:contain;background:var(--bg)">`:''}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
           <div style="font-size:9px;color:var(--muted)">${getTimeAgo(p.created_at)}</div>
           ${isOwner?`<button onclick="deleteTeamPost(${p.id},'${name.replace(/'/g,"\\'")}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px"><i class="ti ti-trash"></i></button>`:''}
@@ -3996,6 +4167,7 @@ async function renderTeamPosts(name, isOwner, canView) {
     : '<p style="color:var(--muted);font-size:11px">Todavía no hay anuncios de este team</p>';
 
   box.innerHTML = `<div class="sect-title">Anuncios</div>${composer}${list}`;
+  cargarVistasPrevias(box);
 }
 
 let tdPostImageFile = null;
@@ -4221,6 +4393,455 @@ let publicarComoTipo = 'usuario';
 let publicarComoNombre = null;
 let miServicioNombreParaPublicar = null;
 
+// ─── Menciones con @ (posts y comentarios) ───────────────────────────────────
+// Se puede mencionar a usuarios registrados y a teams. El texto guarda "@Nombre" y aparte
+// van los mencionados: columna menciones (id de usuario) y menciones_teams (nombre del team).
+// Al escribir @ y dos letras aparece la lista, justo debajo del renglón donde se escribe.
+const usuariosInfo = {};    // id → { nombre, runner_key }
+const mencionesCampo = {};  // id del textarea → Map(clave → nombre); clave 'u:<id>' (usuario) o 't:<team>'
+const CAMPOS_MENCION = '#cpTexto,#postContenido,#nuevoComentario';
+let mencionAcCampo = null, mencionAcTimer = null, mencionAcReq = 0, mencionAcOpciones = [];
+
+async function cargarUsuariosInfo(ids) {
+  const faltan = [...new Set(ids)].filter(id => id && !usuariosInfo[id]);
+  if (!faltan.length) return;
+  try {
+    const rows = await sbFetch('usuarios', { select: 'id,nombre,runner_key', id: `in.(${faltan.join(',')})` });
+    rows.forEach(u => { usuariosInfo[u.id] = { nombre: u.nombre, runner_key: u.runner_key }; });
+  } catch (e) {}
+}
+
+function usuarioLinkHtml(id, texto) {
+  return usuariosInfo[id]?.runner_key
+    ? `<span class="mencion" onclick="event.stopPropagation();irAUsuario('${id}')">${escHtml(texto)}</span>`
+    : `<span class="mencion sin-perfil">${escHtml(texto)}</span>`;
+}
+function teamLinkHtml(team, texto) {
+  return `<span class="mencion" onclick="event.stopPropagation();irATeam(decodeURIComponent('${encAttr(team)}'))">${escHtml(texto)}</span>`;
+}
+
+function cerrarComentariosSiAbiertos() {
+  if (!document.getElementById('comentariosModal').classList.contains('hidden')) hideModal('comentariosModal');
+}
+function irAUsuario(id) {
+  const u = usuariosInfo[id];
+  if (!u?.runner_key) return;
+  cerrarComentariosSiAbiertos();
+  goToRunner(u.runner_key, u.nombre || '');
+}
+function irATeam(team) {
+  cerrarComentariosSiAbiertos();
+  showTeam(team);
+}
+
+// Texto con links y con cada "@Nombre" mencionado convertido en link (al perfil o al team)
+function textoConMenciones(texto, ids, teams) {
+  let html = textoConLinks(texto);
+  const cand = [
+    ...(ids || []).filter(id => usuariosInfo[id]?.nombre).map(id => ({ n: usuariosInfo[id].nombre, link: t => usuarioLinkHtml(id, t) })),
+    ...(teams || []).filter(Boolean).map(t => ({ n: t, link: x => teamLinkHtml(t, x) }))
+  ].sort((a, b) => b.n.length - a.n.length); // primero los más largos: "@Juan Cruz" antes que "@Juan"
+  const links = [];
+  cand.forEach(c => {
+    const partes = html.split('@' + escHtml(c.n));
+    if (partes.length < 2) return;
+    links.push(c.link('@' + c.n));
+    html = partes.join(`\u0000${links.length - 1}\u0000`);
+  });
+  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => links[i]);
+}
+
+// Mencionados que siguen en el texto (si borró el "@Nombre", ya no cuenta)
+function mencionesEnTexto(campoId, texto) {
+  const usuarios = [], teams = [];
+  for (const [clave, n] of mencionesCampo[campoId] || []) {
+    if (!texto.includes('@' + n)) continue;
+    if (clave.startsWith('u:')) usuarios.push(clave.slice(2)); else teams.push(clave.slice(2));
+  }
+  return { usuarios: usuarios.length ? usuarios : null, teams: teams.length ? teams : null };
+}
+function mencionesDePost(p) {
+  return new Map([
+    ...(p.menciones || []).filter(id => usuariosInfo[id]).map(id => ['u:' + id, usuariosInfo[id].nombre]),
+    ...(p.menciones_teams || []).map(t => ['t:' + t, t])
+  ]);
+}
+
+function mencionAcBox() {
+  let box = document.getElementById('mencionAc');
+  if (!box) { box = document.createElement('div'); box.id = 'mencionAc'; document.body.appendChild(box); }
+  return box;
+}
+function cerrarMencionAc() {
+  clearTimeout(mencionAcTimer);
+  mencionAcReq++;
+  const box = document.getElementById('mencionAc');
+  if (box) box.style.display = 'none';
+}
+
+// Dónde está el cursor dentro del textarea (copia invisible del texto hasta el cursor)
+function posicionCursor(el) {
+  const s = getComputedStyle(el);
+  const copia = document.createElement('div');
+  ['boxSizing', 'width', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing',
+   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+   'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'].forEach(p => { copia.style[p] = s[p]; });
+  copia.style.cssText += ';position:absolute;visibility:hidden;top:0;left:-9999px;white-space:pre-wrap;overflow-wrap:break-word;border-style:solid';
+  copia.textContent = el.value.slice(0, el.selectionStart);
+  const marca = document.createElement('span');
+  marca.textContent = '​';
+  copia.appendChild(marca);
+  document.body.appendChild(copia);
+  const r = el.getBoundingClientRect();
+  const alto = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.3;
+  const top = r.top + marca.offsetTop - el.scrollTop;
+  const pos = { x: r.left + marca.offsetLeft, top, bottom: top + alto };
+  copia.remove();
+  return pos;
+}
+
+function mencionInput(el) {
+  const m = el.value.slice(0, el.selectionStart).match(/(?:^|\s)@([^\s@][^@\n]{0,30})$/);
+  let q = m ? m[1].replace(/[^\p{L}\p{N} '&+-]/gu, '').trim() : '';
+  // Si ese @ ya es un nombre elegido de la lista, no vuelve a buscar mientras sigue escribiendo
+  if (m && [...(mencionesCampo[el.id]?.values() || [])].some(n => m[1].startsWith(n))) q = '';
+  clearTimeout(mencionAcTimer);
+  if (q.length < 2) { cerrarMencionAc(); return; }
+  mencionAcTimer = setTimeout(() => buscarMencion(el, q), 250);
+}
+
+async function buscarMencion(el, q) {
+  const req = ++mencionAcReq;
+  const [usuarios, teams] = await Promise.all([
+    sbFetch('usuarios', { select: 'id,nombre,runner_key', nombre: ilikeSafe(q), order: 'nombre.asc', limit: 4 }).catch(() => []),
+    // Solo teams con al menos 3 corredores (en la base hay nombres sueltos que no son teams)
+    sbFetch('team_counts_mv', { select: 'team', team: ilikeSafe(q), member_count: 'gte.3', order: 'member_count.desc', limit: 4 }).catch(() => [])
+  ]);
+  if (req !== mencionAcReq) return;
+  usuarios.forEach(u => { if (u.nombre) usuariosInfo[u.id] = { nombre: u.nombre, runner_key: u.runner_key }; });
+  mencionAcOpciones = [
+    ...usuarios.filter(u => u.nombre).map(u => ({ clave: 'u:' + u.id, nombre: u.nombre, icono: 'ti-user' })),
+    ...teams.filter(t => esTeamValido(t.team)).map(t => ({ clave: 't:' + t.team, nombre: t.team, icono: 'ti-users' }))
+  ];
+  if (!mencionAcOpciones.length) { cerrarMencionAc(); return; }
+  const box = mencionAcBox();
+  box.innerHTML = mencionAcOpciones.map((o, i) =>
+    `<div class="ac-item" onmousedown="event.preventDefault()" onclick="elegirMencion(${i})"><span><i class="ti ${o.icono}" style="color:var(--muted);margin-right:6px"></i>${escHtml(o.nombre)}</span></div>`).join('');
+  box.style.display = 'block';
+  // Justo debajo del renglón donde se escribe; si no entra en la pantalla, justo arriba
+  const c = posicionCursor(el);
+  const w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = Math.max(8, Math.min(c.x - 8, innerWidth - w - 8)) + 'px';
+  box.style.top = (c.bottom + 4 + h < innerHeight ? c.bottom + 4 : Math.max(8, c.top - h - 4)) + 'px';
+  mencionAcCampo = el;
+}
+
+function elegirMencion(i) {
+  const el = mencionAcCampo, o = mencionAcOpciones[i];
+  if (!el || !o) return;
+  const pos = el.selectionStart;
+  const antes = el.value.slice(0, pos).replace(/@([^\s@][^@\n]{0,30})$/, '@' + o.nombre + ' ');
+  el.value = antes + el.value.slice(pos);
+  el.focus();
+  el.selectionStart = el.selectionEnd = antes.length;
+  (mencionesCampo[el.id] ||= new Map()).set(o.clave, o.nombre);
+  cerrarMencionAc();
+  el.dispatchEvent(new Event('input', { bubbles: true })); // la caja de Pista activa el botón Post
+}
+
+// Resaltado lima de los "@Nombre" elegidos mientras se escribe: una capa con el mismo texto
+// detrás del textarea (que queda transparente), donde solo se pintan los fondos de las menciones.
+function resaltarMenciones(el) {
+  if (!el) return;
+  const nombres = [...(mencionesCampo[el.id]?.values() || [])];
+  let capa = el.previousElementSibling?.classList.contains('mencion-capa') ? el.previousElementSibling : null;
+  if (!capa) {
+    if (!nombres.length) return;
+    const s = getComputedStyle(el);
+    const caja = document.createElement('div');
+    caja.className = 'mencion-caja';
+    caja.style.cssText = `flex:${s.flexGrow} ${s.flexShrink} ${s.flexBasis};min-width:0;margin:${s.margin}`;
+    el.parentNode.insertBefore(caja, el);
+    capa = document.createElement('div');
+    capa.className = 'mencion-capa';
+    capa.setAttribute('aria-hidden', 'true');
+    ['boxSizing', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing',
+     'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderRadius',
+     'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'backgroundColor'].forEach(p => { capa.style[p] = s[p]; });
+    caja.appendChild(capa);
+    caja.appendChild(el);
+    el.style.margin = '0';
+    el.style.width = '100%';
+    el.style.background = 'transparent';
+    el.addEventListener('scroll', () => { capa.scrollTop = el.scrollTop; });
+  }
+  let html = escHtml(el.value);
+  const marcas = [];
+  nombres.sort((a, b) => b.length - a.length).forEach(n => {
+    const partes = html.split('@' + escHtml(n));
+    if (partes.length < 2) return;
+    marcas.push(`<mark>@${escHtml(n)}</mark>`);
+    html = partes.join(`\u0000${marcas.length - 1}\u0000`);
+  });
+  capa.innerHTML = html.replace(/\u0000(\d+)\u0000/g, (_, i) => marcas[i]) + ' ';
+  capa.style.height = el.offsetHeight + 'px';
+  capa.scrollTop = el.scrollTop;
+}
+function resaltarMencionesId(id) { resaltarMenciones(document.getElementById(id)); }
+
+document.addEventListener('input', e => { if (e.target.matches?.(CAMPOS_MENCION)) { mencionInput(e.target); resaltarMenciones(e.target); } });
+document.addEventListener('focusin', e => { if (e.target.matches?.(CAMPOS_MENCION)) resaltarMenciones(e.target); });
+document.addEventListener('focusout', e => { if (e.target.matches?.(CAMPOS_MENCION)) setTimeout(cerrarMencionAc, 200); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMencionAc(); });
+
+// Aviso en la campanita a los mencionados; si es un team, le llega a su administrador
+async function notificarMencionados(userIds, teams, postId, enComentario) {
+  if (!currentUser || (!userIds?.length && !teams?.length)) return;
+  try {
+    const quien = currentProfile?.nombre || 'Alguien';
+    const donde = enComentario ? 'un comentario' : 'una publicación';
+    const avisos = (userIds || []).map(id => ({ id, mensaje: `${quien} te mencionó en ${donde}` }));
+    for (const t of teams || []) {
+      const duenos = await sbFetch('usuarios', { select: 'id', owned_team: `eq.${t}`, owned_team_status: 'eq.confirmed' }).catch(() => []);
+      duenos.forEach(d => { if (!avisos.some(a => a.id === d.id)) avisos.push({ id: d.id, mensaje: `${quien} mencionó a tu team ${t} en ${donde}` }); });
+    }
+    const rows = avisos.filter(a => a.id !== currentUser.id).map(a => ({
+      user_id: a.id,
+      from_user_id: currentUser.id,
+      from_nombre: currentProfile?.nombre || null,
+      tipo: enComentario ? 'mencion_comentario' : 'mencion',
+      post_id: postId,
+      mensaje: a.mensaje
+    }));
+    if (rows.length) await sbClient.from('notificaciones').insert(rows);
+  } catch (e) { /* silencioso */ }
+}
+
+// ─── Mensajes privados ───────────────────────────────────────────────────────
+// Pantalla "Mensajes" del menú (barra lateral en la compu, barra de arriba en el celular).
+// Usa la misma tabla que la app de Android: mensajes(de, para, texto, leido, created_at).
+// Cada usuario solo puede leer los mensajes donde es remitente o destinatario (RLS),
+// mandar como sí mismo y marcar como leídos los que recibió.
+// Se consulta cada 20 segundos mientras hay sesión (igual que la app).
+// Dentro de la app de Android esta sección no aparece: la app tiene su propia pantalla de mensajes.
+let msjLista = [];        // últimos 300 mensajes del usuario, del más nuevo al más viejo
+let msjUsuarios = {};     // id -> { id, nombre, avatar_url, runner_key }
+let msjAbierta = null;    // id del otro usuario de la conversación abierta
+let msjEnviando = false;
+const MSJ_UUID = /^[0-9a-f-]{36}$/i;
+
+function msjIniciales(n) { return (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase(); }
+function msjNombre(id) { return msjUsuarios[id]?.nombre || 'Corredor'; }
+function msjOtro(m) { return m.de === currentUser?.id ? m.para : m.de; }
+function msjHora(ts) {
+  const d = new Date(ts), hoy = new Date();
+  const hm = d.toTimeString().slice(0, 5);
+  if (d.toDateString() === hoy.toDateString()) return hm;
+  const ayer = new Date(hoy); ayer.setDate(hoy.getDate() - 1);
+  if (d.toDateString() === ayer.toDateString()) return 'Ayer ' + hm;
+  return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) + (d.getFullYear() !== hoy.getFullYear() ? ' ' + d.getFullYear() : '');
+}
+
+// Conversaciones agrupadas por el otro usuario, la más reciente primero
+function msjConversaciones() {
+  const convs = [], vistos = {};
+  for (const m of msjLista) {
+    const otro = msjOtro(m);
+    if (!vistos[otro]) { vistos[otro] = { id: otro, ultimo: m, noLeido: false }; convs.push(vistos[otro]); }
+    if (m.para === currentUser?.id && !m.leido) vistos[otro].noLeido = true;
+  }
+  return convs;
+}
+function msjSinLeer() { return msjConversaciones().filter(c => c.noLeido).length; }
+function msjBadgeHtml() { const n = currentUser ? msjSinLeer() : 0; return n ? `<span class="nav-badge">${n}</span>` : ''; }
+function msjActualizarBadge() {
+  const n = currentUser ? msjSinLeer() : 0;
+  document.querySelectorAll(`.nav-btn[onclick="goTo('mensajes')"]`).forEach(btn => {
+    let b = btn.querySelector('.nav-badge');
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; btn.appendChild(b); }
+    b.textContent = n;
+  });
+}
+
+async function msjTraerUsuarios(ids) {
+  const faltan = [...new Set(ids)].filter(id => id && MSJ_UUID.test(id) && !msjUsuarios[id]);
+  if (!faltan.length) return;
+  const { data } = await sbClient.from('usuarios').select('id,nombre,avatar_url,runner_key').in('id', faltan);
+  (data || []).forEach(u => { msjUsuarios[u.id] = u; });
+}
+
+async function msjCargar() {
+  if (!currentUser || EN_APP) { msjLista = []; msjActualizarBadge(); return; }
+  const { data, error } = await sbClient.from('mensajes')
+    .select('id,de,para,texto,leido,created_at')
+    .order('created_at', { ascending: false }).limit(300);
+  if (error) return;
+  msjLista = data || [];
+  await msjTraerUsuarios(msjLista.map(msjOtro));
+  msjActualizarBadge();
+}
+
+function msjPantallaVisible() {
+  const sc = document.getElementById('sc-mensajes');
+  return !!sc && sc.offsetParent !== null;
+}
+
+// Consulta periódica (solo con sesión, fuera de la app y con la pestaña visible)
+setInterval(async () => {
+  if (!currentUser || EN_APP || document.hidden) return;
+  const antes = msjLista[0]?.id + ':' + msjLista.filter(m => m.leido).length;
+  await msjCargar();
+  const ahora = msjLista[0]?.id + ':' + msjLista.filter(m => m.leido).length;
+  if (antes !== ahora && msjPantallaVisible()) {
+    if (msjAbierta) { await msjMarcarLeidos(msjAbierta); msjRenderChat(); }
+    else msjRenderLista();
+  }
+}, 20000);
+
+function msjAvatar(id, chico) {
+  const u = msjUsuarios[id];
+  const st = chico ? 'width:48px;height:48px;font-size:15px;' : '';
+  if (u?.avatar_url) return `<div class="msj-av" style="${st}padding:0;overflow:hidden"><img src="${escHtml(u.avatar_url)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  return `<div class="msj-av" style="${st}">${escHtml(msjIniciales(u?.nombre))}</div>`;
+}
+
+async function initMensajesScreen() {
+  const cont = document.getElementById('msjContenido');
+  if (!currentUser) {
+    msjAbierta = null;
+    document.getElementById('msjBuscarArea').style.display = 'none';
+    document.getElementById('msjEscribir').style.display = 'none';
+    cont.innerHTML = `<div style="text-align:center;padding:40px 10px;color:var(--muted)">
+      <i class="ti ti-mail" style="font-size:36px;color:var(--accent)"></i>
+      <p style="margin:12px 0 16px">Ingresá con tu cuenta para ver y mandar mensajes.</p>
+      <button class="home-btn" onclick="showModal('authModal')">Ingresar</button></div>`;
+    return;
+  }
+  if (!msjLista.length) cont.innerHTML = `<div class="msj-dia" style="display:block;text-align:center">Cargando...</div>`;
+  await msjCargar();
+  if (msjAbierta) msjAbrirConv(msjAbierta); else msjRenderLista();
+}
+
+// Desde el perfil de un corredor (sobre) o desde la búsqueda
+async function abrirChatCon(userId, nombreEnc) {
+  if (!MSJ_UUID.test(userId || '')) return;
+  if (!currentUser) { showModal('authModal'); return; }
+  if (!msjUsuarios[userId]) msjUsuarios[userId] = { id: userId, nombre: decodeURIComponent(nombreEnc || '') || 'Corredor' };
+  msjTraerUsuarios([userId]).catch(() => {});
+  msjAbierta = userId;
+  goTo('mensajes');
+}
+
+function msjRenderLista() {
+  msjAbierta = null;
+  document.getElementById('msjBuscarArea').style.display = '';
+  document.getElementById('msjEscribir').style.display = 'none';
+  const q = document.getElementById('msjBuscar').value.trim().toLowerCase();
+  const convs = msjConversaciones().filter(c => !q || msjNombre(c.id).toLowerCase().includes(q));
+  document.getElementById('msjContenido').innerHTML =
+    (convs.length ? `<div class="msj-seccion">Conversaciones</div>` : (q ? '' : `<div style="text-align:center;padding:30px 10px;color:var(--muted);font-size:13px">Todavía no tenés mensajes.<br>Buscá un corredor arriba o tocá el sobre <i class="ti ti-mail"></i> en su perfil para escribirle.</div>`))
+    + convs.map(c => {
+      const u = c.ultimo;
+      return `<div class="msj-conv ${c.noLeido ? 'no-leido' : ''}" onclick="msjAbrirConv('${c.id}')">
+        ${msjAvatar(c.id)}
+        <div class="msj-conv-info">
+          <div class="msj-conv-nombre"><span>${escHtml(msjNombre(c.id))}</span><span>${escHtml(msjHora(u.created_at))}</span></div>
+          <div class="msj-conv-ultimo">${u.de === currentUser.id ? 'Vos: ' : ''}${escHtml(u.texto)}</div>
+        </div>
+        ${c.noLeido ? '<span class="msj-punto"></span>' : ''}
+      </div>`;
+    }).join('')
+    + `<div id="msjResultados"></div>`;
+}
+
+let msjBuscarTimer = null;
+function msjBuscar(q) {
+  if (msjAbierta) return;
+  msjRenderLista();
+  clearTimeout(msjBuscarTimer);
+  if (q.trim().length < 2) return;
+  // Para un mensaje nuevo se busca entre los usuarios registrados
+  msjBuscarTimer = setTimeout(async () => {
+    const us = await sbFetch('usuarios', { select: 'id,nombre,avatar_url,runner_key', nombre: ilikeSafe(q.trim()), order: 'nombre.asc', limit: 8 }).catch(() => []);
+    const res = document.getElementById('msjResultados');
+    if (!res) return;
+    const conConv = new Set(msjConversaciones().map(c => c.id));
+    const nuevos = (us || []).filter(u => u.id && u.nombre && u.id !== currentUser?.id && !conConv.has(u.id));
+    nuevos.forEach(u => { msjUsuarios[u.id] = u; });
+    res.innerHTML = nuevos.length ? `<div class="msj-seccion">Mensaje nuevo</div>` + nuevos.map(u => `
+      <div class="msj-conv" onclick="document.getElementById('msjBuscar').value='';abrirChatCon('${u.id}')">
+        ${msjAvatar(u.id)}
+        <div class="msj-conv-info"><div class="msj-conv-nombre"><span>${escHtml(u.nombre)}</span></div>
+        <div class="msj-conv-ultimo">Escribile un mensaje</div></div>
+      </div>`).join('') : '';
+  }, 300);
+}
+
+async function msjMarcarLeidos(otroId) {
+  const pend = msjLista.filter(m => m.de === otroId && m.para === currentUser?.id && !m.leido);
+  if (!pend.length) return;
+  pend.forEach(m => { m.leido = true; });
+  msjActualizarBadge();
+  await sbClient.from('mensajes').update({ leido: true }).eq('de', otroId).eq('para', currentUser.id).eq('leido', false);
+}
+
+function msjAbrirConv(otroId) {
+  if (!MSJ_UUID.test(otroId || '')) return;
+  msjAbierta = otroId;
+  msjMarcarLeidos(otroId).catch(() => {});
+  document.getElementById('msjBuscarArea').style.display = 'none';
+  document.getElementById('msjEscribir').style.display = '';
+  const u = msjUsuarios[otroId];
+  const irPerfil = u?.runner_key
+    ? ` style="cursor:pointer" onclick="goToRunner(decodeURIComponent('${encAttr(u.runner_key)}'),decodeURIComponent('${encAttr(u.nombre || '')}'))"`
+    : '';
+  document.getElementById('msjContenido').innerHTML = `
+    <div style="display:flex;gap:10px;align-items:center;padding-top:4px;margin-bottom:6px">
+      <button class="home-btn" onclick="msjRenderLista()"><i class="ti ti-arrow-left"></i> Volver</button>
+    </div>
+    <div class="msj-chat-hdr"${irPerfil}>
+      ${msjAvatar(otroId, true)}
+      <div class="runner-name">${escHtml(msjNombre(otroId))}</div>
+    </div>
+    <div class="msj-chat" id="msjChat"></div>`;
+  msjRenderChat();
+}
+function msjRenderChat() {
+  const chat = document.getElementById('msjChat');
+  if (!chat || !msjAbierta) return;
+  const msjs = msjLista.filter(m => msjOtro(m) === msjAbierta).slice().reverse();
+  chat.innerHTML = msjs.length
+    ? msjs.map(m => {
+        const mio = m.de === currentUser?.id;
+        return `<div class="msj-burbuja ${mio ? 'mio' : 'suyo'}">${textoConLinks(m.texto)}<span class="msj-hora">${escHtml(msjHora(m.created_at))}${mio && m.leido ? ' · Visto' : ''}</span></div>`;
+      }).join('')
+    : `<div class="msj-dia">Todavía no hay mensajes</div>`;
+  const cont = document.getElementById('msjContenido');
+  cont.scrollTop = cont.scrollHeight;
+}
+function msjAjustar(t) {
+  t.style.height = 'auto';
+  t.style.height = t.scrollHeight + 'px';
+  document.getElementById('msjEnviarBtn').disabled = !t.value.trim() || msjEnviando;
+}
+async function msjEnviar() {
+  const t = document.getElementById('msjTexto');
+  const texto = t.value.trim().slice(0, 2000);
+  if (!texto || !msjAbierta || !currentUser || msjEnviando) return;
+  msjEnviando = true;
+  document.getElementById('msjEnviarBtn').disabled = true;
+  const { data, error } = await sbClient.from('mensajes')
+    .insert({ de: currentUser.id, para: msjAbierta, texto })
+    .select('id,de,para,texto,leido,created_at').single();
+  msjEnviando = false;
+  if (error) { alert('No se pudo mandar el mensaje. Probá de nuevo.'); msjAjustar(t); return; }
+  msjLista.unshift(data);
+  t.value = '';
+  msjAjustar(t);
+  msjRenderChat();
+}
+
 function switchFeedTab(tab) {
   feedTab = tab;
   document.getElementById('feedTabTodo').classList.toggle('active', tab === 'todo');
@@ -4229,18 +4850,17 @@ function switchFeedTab(tab) {
 }
 
 function renderPostCard(p, likes, coms, nombresMap, avatarsMap, runnerKeysMap) {
-  const postLikes = likes.filter(l => l.post_id === p.id);
+  reaccionesPorPost[p.id] = likes.filter(l => l.post_id === p.id);
   const postComs = coms.filter(c => c.post_id === p.id).length;
-  const userLiked = currentUser && postLikes.some(l => l.user_id === currentUser.id);
   const isOwn = currentUser && p.user_id === currentUser.id;
   const isFollowing = siguiendoIds.includes(p.user_id);
   const esTeam = p.publicado_como_tipo === 'team';
   const esServicio = p.publicado_como_tipo === 'servicio';
-  const initials = (p.nombre||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const initials = escHtml((p.nombre||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase());
   const avatarUrl = !esTeam && !esServicio ? avatarsMap?.[p.user_id] : null;
   const runnerKey = runnerKeysMap?.[p.user_id];
   let avatarClick = '';
-  let avatarContent = avatarUrl ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : initials;
+  let avatarContent = avatarUrl ? `<img src="${escHtml(avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : initials;
   if (esTeam) {
     avatarContent = '<i class="ti ti-users"></i>';
     avatarClick = `onclick="showTeam(decodeURIComponent('${encAttr(p.publicado_como_nombre||'')}'))"`;
@@ -4249,26 +4869,25 @@ function renderPostCard(p, likes, coms, nombresMap, avatarsMap, runnerKeysMap) {
   } else if (runnerKey) {
     avatarClick = `onclick="goToRunner(decodeURIComponent('${encAttr(runnerKey)}'),decodeURIComponent('${encAttr(p.nombre||'')}'))"`;
   }
-  const etiquetadosNombres = (p.etiquetados || []).map(id => nombresMap?.[id]).filter(Boolean);
+  const etiquetadosLinks = (p.etiquetados || []).filter(id => nombresMap?.[id]).map(id => usuarioLinkHtml(id, nombresMap[id]));
   return `<div class="feed-card" id="post-${p.id}">
     <div class="feed-header">
       <div class="feed-avatar" ${avatarClick} style="${avatarUrl?'padding:0;overflow:hidden;':''}${runnerKey||esTeam?'cursor:pointer':''}">${avatarContent}</div>
       <div class="feed-meta">
-        <div class="feed-nombre">${p.nombre||'Corredor'}${esTeam?' <span style="color:var(--accent);font-size:9px;font-weight:700;border:1px solid var(--accent);border-radius:3px;padding:1px 4px;margin-left:4px">TEAM</span>':''}${esServicio?' <span style="color:var(--blue);font-size:9px;font-weight:700;border:1px solid var(--blue);border-radius:3px;padding:1px 4px;margin-left:4px">SERVICIO</span>':''}</div>
+        <div class="feed-nombre">${escHtml(p.nombre||'Corredor')}${esTeam?' <span style="color:var(--accent);font-size:9px;font-weight:700;border:1px solid var(--accent);border-radius:3px;padding:1px 4px;margin-left:4px">TEAM</span>':''}${esServicio?' <span style="color:var(--blue);font-size:9px;font-weight:700;border:1px solid var(--blue);border-radius:3px;padding:1px 4px;margin-left:4px">SERVICIO</span>':''}</div>
 
-        <div class="feed-time">${getTimeAgo(p.created_at)}${p.ubicacion?' · 📍 '+p.ubicacion:''}</div>
+        <div class="feed-time">${getTimeAgo(p.created_at)}${p.ubicacion?' · 📍 '+escHtml(p.ubicacion):''}</div>
       </div>
       ${!isOwn&&currentUser?`<button class="follow-btn ${isFollowing?'following':''}" onclick="toggleFollow('${p.user_id}',this)">${isFollowing?'Siguiendo':'Seguir'}</button>`:''}
       ${isOwn?`<button onclick="editarPost(${p.id})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;margin-right:4px"><i class="ti ti-pencil"></i></button><button onclick="borrarPost(${p.id})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px"><i class="ti ti-trash"></i></button>`:''}
     </div>
-    <div class="feed-contenido">${p.contenido}</div>
-    ${etiquetadosNombres.length?`<div style="font-size:11px;color:var(--blue);margin-top:6px"><i class="ti ti-user-plus"></i> con ${etiquetadosNombres.join(', ')}</div>`:''}
-    ${p.team_etiquetado?`<div onclick="showTeam('${p.team_etiquetado.replace(/'/g,"\\'")}')" style="font-size:11px;color:var(--accent);margin-top:4px;cursor:pointer;font-weight:600"><i class="ti ti-users"></i> ${p.team_etiquetado}</div>`:''}
-    ${p.imagen_url?`<img src="${p.imagen_url}" style="width:100%;border-radius:6px;margin-top:10px;max-height:260px;object-fit:cover">`:''}
+    <div class="feed-contenido">${textoConMenciones(p.contenido, p.menciones, p.menciones_teams)}</div>
+    ${etiquetadosLinks.length?`<div style="font-size:11px;color:var(--blue);margin-top:6px"><i class="ti ti-user-plus"></i> con ${etiquetadosLinks.join(', ')}</div>`:''}
+    ${p.team_etiquetado?`<div onclick="showTeam(decodeURIComponent('${encAttr(p.team_etiquetado)}'))" style="font-size:11px;color:var(--accent);margin-top:4px;cursor:pointer;font-weight:600"><i class="ti ti-users"></i> ${escHtml(p.team_etiquetado)}</div>`:''}
+    ${p.imagen_url?'':vistaPreviaSlot(p.contenido)}
+    ${p.imagen_url?`<img src="${escHtml(p.imagen_url)}" style="display:block;width:100%;border-radius:6px;margin-top:10px;max-height:520px;object-fit:contain;background:var(--bg)">`:''}
     <div class="feed-actions">
-      <button class="feed-action-btn ${userLiked?'liked':''}" onclick="toggleLike(${p.id},this,${userLiked})">
-        <i class="ti ${userLiked?'ti-heart-filled':'ti-heart'}"></i> <span>${postLikes.length}</span>
-      </button>
+      <div class="reac-wrap" id="reac-${p.id}">${reaccionesHtml(p.id)}</div>
       <button class="feed-action-btn" onclick="abrirComentarios(${p.id})">
         <i class="ti ti-message"></i> <span>${postComs}</span>
       </button>
@@ -4283,13 +4902,14 @@ async function renderPostsList(posts, emptyMsg) {
     return;
   }
   const ids = posts.map(p => p.id).join(',');
-  const etiquetadosIds = [...new Set(posts.flatMap(p => p.etiquetados || []))];
+  // Etiquetados y mencionados: su nombre y su corredor, para el link al perfil
+  const etiquetadosIds = [...new Set(posts.flatMap(p => [...(p.etiquetados || []), ...(p.menciones || [])]))];
   const autoresIds = [...new Set(posts.map(p => p.user_id).filter(Boolean))];
   const [lr, cr, ur, avr] = await Promise.all([
-    fetch(`${SUPABASE_URL}/rest/v1/likes?post_id=in.(${ids})&select=post_id,user_id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }),
+    fetch(`${SUPABASE_URL}/rest/v1/likes?post_id=in.(${ids})&select=post_id,user_id,reaccion`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }),
     fetch(`${SUPABASE_URL}/rest/v1/comentarios?post_id=in.(${ids})&select=post_id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }),
     etiquetadosIds.length
-      ? fetch(`${SUPABASE_URL}/rest/v1/usuarios?id=in.(${etiquetadosIds.join(',')})&select=id,nombre`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } })
+      ? fetch(`${SUPABASE_URL}/rest/v1/usuarios?id=in.(${etiquetadosIds.join(',')})&select=id,nombre,runner_key`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } })
       : Promise.resolve(null),
     autoresIds.length
       ? fetch(`${SUPABASE_URL}/rest/v1/usuarios?id=in.(${autoresIds.join(',')})&select=id,avatar_url,runner_key`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } })
@@ -4300,7 +4920,7 @@ async function renderPostsList(posts, emptyMsg) {
   const usuariosEtiquetados = ur ? await ur.json() : [];
   const autores = avr ? await avr.json() : [];
   const nombresMap = {};
-  usuariosEtiquetados.forEach(u => { nombresMap[u.id] = u.nombre; });
+  usuariosEtiquetados.forEach(u => { nombresMap[u.id] = u.nombre; usuariosInfo[u.id] = { nombre: u.nombre, runner_key: u.runner_key }; });
   const avatarsMap = {};
   const runnerKeysMap = {};
   autores.forEach(u => {
@@ -4308,6 +4928,7 @@ async function renderPostsList(posts, emptyMsg) {
     if (u.runner_key) runnerKeysMap[u.id] = u.runner_key;
   });
   document.getElementById('feedList').innerHTML = posts.map(p => renderPostCard(p, likes, coms, nombresMap, avatarsMap, runnerKeysMap)).join('');
+  cargarVistasPrevias(document.getElementById('feedList'));
 }
 
 async function loadFeedPosts() {
@@ -4496,6 +5117,7 @@ async function publicarDesdeComposer() {
   const comoTipo = publicarComoTipo, comoNombre = publicarComoNombre;
   resetPostModal();
   etiquetadosSeleccionados = etiquetados;
+  mencionesCampo.postContenido = new Map(mencionesCampo.cpTexto || []);
   publicarComoTipo = comoTipo;
   publicarComoNombre = comoNombre;
   document.getElementById('postContenido').value = texto;
@@ -4646,8 +5268,8 @@ async function openNotificacionesModal() {
   try {
     const rows = await sbFetch('notificaciones', { select: '*', user_id: `eq.${currentUser.id}`, order: 'created_at.desc', limit: 50 });
     list.innerHTML = rows.length ? rows.map(n => `
-      <div onclick="abrirNotificacion(${n.id},${n.post_id||'null'})" style="background:${n.leida?'var(--card)':'rgba(232,255,71,0.06)'};border:1px solid ${n.leida?'var(--border)':'rgba(232,255,71,0.25)'};border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer">
-        <div style="font-size:12px;line-height:1.4">${n.mensaje}</div>
+      <div onclick="abrirNotificacion(${n.id},${Number(n.post_id)||'null'},${n.tipo === 'mencion_comentario'})" style="background:${n.leida?'var(--card)':'rgba(232,255,71,0.06)'};border:1px solid ${n.leida?'var(--border)':'rgba(232,255,71,0.25)'};border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer">
+        <div style="font-size:12px;line-height:1.4">${escHtml(n.mensaje)}</div>
         <div style="font-size:10px;color:var(--muted);margin-top:4px">${getTimeAgo(n.created_at)}</div>
       </div>`).join('') : '<p style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">Sin notificaciones todavía</p>';
 
@@ -4661,14 +5283,16 @@ async function openNotificacionesModal() {
   }
 }
 
-function abrirNotificacion(id, postId) {
+// Lleva al post en Pista; si la mención fue en un comentario, abre los comentarios
+function abrirNotificacion(id, postId, abrirComs) {
   hideModal('notificacionesModal');
   if (postId) {
-    goTo('runners');
+    goTo('feed');
     switchFeedTab('todo');
     setTimeout(() => {
       const el = document.getElementById('post-' + postId);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (abrirComs) abrirComentarios(postId);
     }, 400);
   }
 }
@@ -4696,6 +5320,7 @@ async function editarPost(id) {
   editingImagenUrl = p.imagen_url || null;
   imagenRemovida = false;
   etiquetadosSeleccionados = p.etiquetados ? [...p.etiquetados] : [];
+  mencionesCampo.postContenido = mencionesDePost(p);
   document.getElementById('etiquetarBox').style.display = 'none';
   updateEtiquetarBtnText();
   await checkMiTeamParaEtiquetar();
@@ -4706,6 +5331,7 @@ async function editarPost(id) {
   document.querySelectorAll('#publicarComoChips .chip').forEach(c => c.classList.toggle('active', c.dataset.tipo === publicarComoTipo));
 
   document.getElementById('postContenido').value = p.contenido || '';
+  setTimeout(() => resaltarMencionesId('postContenido'), 50);
   document.getElementById('postUbicacion').value = p.ubicacion || '';
   document.getElementById('postImagen').value = '';
   if (p.imagen_url) {
@@ -4728,6 +5354,7 @@ function resetPostModal() {
   editingImagenUrl = null;
   imagenRemovida = false;
   etiquetadosSeleccionados = [];
+  delete mencionesCampo.postContenido;
   publicarComoTipo = 'usuario';
   publicarComoNombre = null;
   document.getElementById('etiquetarBox').style.display = 'none';
@@ -4783,12 +5410,17 @@ async function publicarPost() {
     const team_etiquetado = (document.getElementById('etiquetarTeamCb').checked && miTeamParaEtiquetar) ? miTeamParaEtiquetar : null;
     const yaEtiquetadosAntes = isEditing ? (feedPostsCache[editingPostId]?.etiquetados || []) : [];
     const nuevosEtiquetados = etiquetadosSeleccionados.filter(id => !yaEtiquetadosAntes.includes(id));
+    const { usuarios: menciones, teams: menciones_teams } = mencionesEnTexto('postContenido', contenido);
+    const antes = isEditing ? feedPostsCache[editingPostId] || {} : {};
+    // A quien se etiqueta y menciona a la vez le llega un solo aviso
+    const nuevosMencionados = (menciones || []).filter(id => !(antes.menciones || []).includes(id) && !nuevosEtiquetados.includes(id));
+    const nuevosTeamsMencionados = (menciones_teams || []).filter(t => !(antes.menciones_teams || []).includes(t));
     const nombrePublicacion = publicarComoTipo === 'usuario' ? (currentProfile?.nombre || 'Corredor') : publicarComoNombre;
 
     let savedPostId = editingPostId;
     if (isEditing) {
       const { error } = await sbClient.from('posts')
-        .update({ contenido, imagen_url, ubicacion, etiquetados, team_etiquetado, nombre: nombrePublicacion, publicado_como_tipo: publicarComoTipo, publicado_como_nombre: publicarComoNombre })
+        .update({ contenido, imagen_url, ubicacion, etiquetados, menciones, menciones_teams, team_etiquetado, nombre: nombrePublicacion, publicado_como_tipo: publicarComoTipo, publicado_como_nombre: publicarComoNombre })
         .eq('id', editingPostId)
         .eq('user_id', currentUser.id);
       if (error) throw error;
@@ -4801,6 +5433,8 @@ async function publicarPost() {
         imagen_url,
         ubicacion,
         etiquetados,
+        menciones,
+        menciones_teams,
         team_etiquetado,
         publicado_como_tipo: publicarComoTipo,
         publicado_como_nombre: publicarComoNombre
@@ -4810,10 +5444,12 @@ async function publicarPost() {
     }
 
     if (nuevosEtiquetados.length) notificarEtiquetados(nuevosEtiquetados, savedPostId);
+    notificarMencionados(nuevosMencionados, nuevosTeamsMencionados, savedPostId, false);
 
     document.getElementById('postContenido').value = '';
     document.getElementById('postUbicacion').value = '';
     resetPostModal();
+    resaltarMencionesId('postContenido');
     clearPostImage();
     hideModal('newPostModal');
     loadFeed();
@@ -4824,24 +5460,72 @@ async function publicarPost() {
   }
 }
 
-async function toggleLike(postId, btn, userLiked) {
+// ─── Reacciones a los posts (tabla likes, columna reaccion) ─────────────────
+// Una por persona, como en Facebook: tocar otra la cambia, tocar la misma la saca.
+// El rayo y el PB son dibujos propios: el ⚡ sale vertical en Windows/Android y el PB no existe como emoji.
+const REAC_RAYO = '<svg class="reac-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 1.5 4 13.5h6.6L8.5 22.5 20 9.5h-6.8z" fill="#ffc83d" stroke="#e39b00" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const REAC_PB = '<span class="reac-pb" aria-hidden="true"><b>PB</b></span>';
+const REACCIONES = [
+  ['corazon', '❤️', 'Me encanta'], ['corriendo', '🏃', 'Corriendo'], ['pb', REAC_PB, 'PB'], ['bandera', '🏁', 'Llegada'],
+  ['cohete', '🚀', 'Cohete'], ['fuerza', '💪', 'Fuerza'], ['abrazo', '🤗', 'Abrazo'], ['rayo', REAC_RAYO, 'Rayo'],
+  ['sorprendido', '😮', 'Sorprendido'], ['enamorado', '😍', 'Enamorado'], ['enojado', '😠', 'Enojado'],
+  ['cansado', '😩', 'Cansado'], ['calor', '🥵', 'Con calor'], ['frio', '🥶', 'Con frío']
+];
+const REAC_BY_KEY = Object.fromEntries(REACCIONES.map(r => [r[0], r]));
+const reaccionesPorPost = {};
+
+function reaccionesHtml(postId) {
+  const lista = reaccionesPorPost[postId] || [];
+  const mia = currentUser && lista.find(l => l.user_id === currentUser.id);
+  const r = mia && REAC_BY_KEY[mia.reaccion || 'corazon'];
+  const cuenta = {};
+  lista.forEach(l => { const k = REAC_BY_KEY[l.reaccion] ? l.reaccion : 'corazon'; cuenta[k] = (cuenta[k] || 0) + 1; });
+  const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
+  const detalle = top.map(([k, n]) => `${REAC_BY_KEY[k][1].startsWith('<') ? REAC_BY_KEY[k][2] : REAC_BY_KEY[k][1]} ${n}`).join('  ');
+  return `<button class="feed-action-btn ${r ? 'liked' : ''}" onclick="toggleReacPicker(${postId},event)">
+      ${r ? `<span class="reac-emo" aria-label="${r[2]}">${r[1]}</span>` : '<i class="ti ti-mood-smile"></i> Reaccionar'}
+    </button>
+    ${lista.length ? `<span class="reac-resumen" title="${escHtml(detalle)}">${top.slice(0, 3).map(([k]) => `<span class="reac-emo">${REAC_BY_KEY[k][1]}</span>`).join('')}<b>${lista.length}</b></span>` : ''}
+    <div class="reac-picker" hidden>${REACCIONES.map(([k, e, nombre]) =>
+      `<button type="button" aria-label="${nombre}" class="${r && r[0] === k ? 'sel' : ''}" onclick="reaccionar(${postId},'${k}',event)">${e}</button>`).join('')}</div>`;
+}
+
+function toggleReacPicker(postId, ev) {
+  ev?.stopPropagation();
   if (!currentUser) { showModal('authModal'); return; }
-  const countEl = btn.querySelector('span');
-  const icon = btn.querySelector('i');
-  let count = parseInt(countEl.textContent);
-  if (userLiked) {
-    await sbClient.from('likes').delete().eq('post_id', postId).eq('user_id', currentUser.id);
-    countEl.textContent = count - 1;
-    icon.className = 'ti ti-heart';
-    btn.classList.remove('liked');
-    btn.onclick = () => toggleLike(postId, btn, false);
-  } else {
-    await sbClient.from('likes').insert({ post_id: postId, user_id: currentUser.id });
-    countEl.textContent = count + 1;
-    icon.className = 'ti ti-heart-filled';
-    btn.classList.add('liked');
-    btn.onclick = () => toggleLike(postId, btn, true);
+  const picker = document.querySelector(`#reac-${postId} .reac-picker`);
+  const abrir = picker.hidden;
+  document.querySelectorAll('.reac-picker').forEach(p => { p.hidden = true; });
+  picker.hidden = !abrir;
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.reac-wrap')) document.querySelectorAll('.reac-picker').forEach(p => { p.hidden = true; });
+});
+
+async function reaccionar(postId, clave, ev) {
+  ev?.stopPropagation();
+  if (!currentUser) { showModal('authModal'); return; }
+  const lista = reaccionesPorPost[postId] = reaccionesPorPost[postId] || [];
+  const mia = lista.find(l => l.user_id === currentUser.id);
+  try {
+    if (mia && mia.reaccion === clave) {
+      const { error } = await sbClient.from('likes').delete().eq('post_id', postId).eq('user_id', currentUser.id);
+      if (error) throw error;
+      lista.splice(lista.indexOf(mia), 1);
+    } else if (mia) {
+      const { error } = await sbClient.from('likes').update({ reaccion: clave }).eq('post_id', postId).eq('user_id', currentUser.id);
+      if (error) throw error;
+      mia.reaccion = clave;
+    } else {
+      const { error } = await sbClient.from('likes').insert({ post_id: postId, user_id: currentUser.id, reaccion: clave });
+      if (error) throw error;
+      lista.push({ post_id: postId, user_id: currentUser.id, reaccion: clave });
+    }
+  } catch (e) {
+    alert('No se pudo guardar la reacción: ' + (e.message || e));
   }
+  const box = document.getElementById('reac-' + postId);
+  if (box) box.innerHTML = reaccionesHtml(postId);
 }
 
 async function borrarPost(postId) {
@@ -4944,8 +5628,9 @@ async function abrirComentarios(postId) {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
   });
   const coms = await res.json();
+  await cargarUsuariosInfo(coms.flatMap(c => c.menciones || []));
   document.getElementById('comentariosList').innerHTML = coms.length
-    ? coms.map(c => `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:12px;font-weight:600;color:var(--accent)">${c.nombre||'Corredor'}</span><span style="font-size:10px;color:var(--muted)">${getTimeAgo(c.created_at)}</span></div><div style="font-size:12px;color:var(--text);line-height:1.5">${c.contenido}</div></div>`).join('')
+    ? coms.map(c => `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:12px;font-weight:600;color:var(--accent)">${escHtml(c.nombre||'Corredor')}</span><span style="font-size:10px;color:var(--muted)">${getTimeAgo(c.created_at)}</span></div><div class="feed-contenido" style="font-size:12px;line-height:1.5">${textoConMenciones(c.contenido, c.menciones, c.menciones_teams)}</div></div>`).join('')
     : '<p style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">Sin comentarios aun</p>';
 }
 
@@ -4953,13 +5638,19 @@ async function enviarComentario() {
   if (!currentUser || !currentPostId) return;
   const contenido = document.getElementById('nuevoComentario').value.trim();
   if (!contenido) return;
-  await sbClient.from('comentarios').insert({
+  const { usuarios: menciones, teams: menciones_teams } = mencionesEnTexto('nuevoComentario', contenido);
+  const { error } = await sbClient.from('comentarios').insert({
     post_id: currentPostId,
     user_id: currentUser.id,
     nombre: currentProfile?.nombre || 'Corredor',
-    contenido
+    contenido,
+    menciones,
+    menciones_teams
   });
+  if (!error) notificarMencionados(menciones, menciones_teams, currentPostId, true);
+  delete mencionesCampo.nuevoComentario;
   document.getElementById('nuevoComentario').value = '';
+  resaltarMencionesId('nuevoComentario');
   abrirComentarios(currentPostId);
 }
 
@@ -5226,7 +5917,8 @@ async function renderProfile() {
       seenArchivos.add(r.archivo_fuente);
       return true;
     });
-    const fechasMap = await loadFechasReales(filteredRows.map(r => r.archivo_fuente));
+    const [fechasMap, top100] = await Promise.all([loadFechasReales(filteredRows.map(r => r.archivo_fuente)), cargarTop100Sexo(currentProfile.runner_key)]);
+    miTop100 = top100;
     const races = filteredRows
       .map(r => {
         const { year, dist } = parseArchivo(r.archivo_fuente);
@@ -5297,7 +5989,7 @@ async function renderProfile() {
         </div>
         <div id="medalleroStackBox"></div>` : '<p style="color:var(--muted);font-size:12px">Todavía no tenés medallas — corré tu primera carrera</p>'}
       </div>
-      <div class="profile-section">
+      <div class="profile-section" ${SECCIONES_OCULTAS.includes('zapas') ? 'style="display:none"' : ''}>
         <div class="profile-section-title" style="display:flex;justify-content:space-between;align-items:center">
           <span>Mis zapas</span>
           <button onclick="goTo('zapas')" style="background:none;border:1px solid var(--accent);border-radius:4px;padding:3px 10px;font-family:'DM Sans',sans-serif;font-size:10px;color:var(--accent);cursor:pointer">+ Agregar</button>
@@ -5432,10 +6124,10 @@ function renderHistorialPerfil(distFilter) {
     return;
   }
   // En tu propio perfil, la columna de la zapa permite elegir con cuál corriste cada carrera
-  box.innerHTML = `<table class="race-table show"><thead><tr><th>Carrera</th><th>Dist</th><th>Tiempo</th><th>Ritmo</th><th class="col-pts">Pts WA</th><th style="width:44px;text-align:center">Zapa</th></tr></thead><tbody>${filtradas.map(rc=>{
+  box.innerHTML = `<table class="race-table show hist-perfil"><thead><tr><th>Carrera</th><th>Dist</th><th>Tiempo</th><th>Ritmo</th><th class="col-pts">Pts WA</th><th style="width:44px;text-align:center">Zapa</th></tr></thead><tbody>${filtradas.map(rc=>{
     const zid = miCarreraZapas[rc.archivo_fuente];
     const celdaZapa = `<td style="text-align:center" onclick="event.stopPropagation();openZapaPicker(decodeURIComponent('${encAttr(rc.archivo_fuente)}'), decodeURIComponent('${encAttr(rc.label + ' ' + rc.year)}'))">${zid ? zapaCarreraIcono(zid, true) : '<span class="zapa-add" title="¿Con qué zapa la corriste?"><i class="ti ti-shoe"></i>+</span>'}</td>`;
-    return `<tr onclick="verClasificacion('${(rc.archivo_fuente||'').replace(/'/g,"\\'")}', currentProfile?.runner_key, decodeURIComponent('${encAttr(rc.label)}'), '${rc.dist}', '${rc.year}')" style="cursor:pointer"><td style="font-size:11px;font-weight:500">${rc.label}</td><td><span class="dist-badge">${rc.dist}k</span></td><td class="time-val">${rc.time}${badgeRecord(rc.archivo_fuente, currentProfile?.runner_key)}</td><td class="pace-val">${rc.pace}</td><td class="col-pts">${rc.wa ? rc.wa.toLocaleString('es-AR') : '—'}</td>${celdaZapa}</tr>`;
+    return `<tr onclick="verClasificacion('${(rc.archivo_fuente||'').replace(/'/g,"\\'")}', currentProfile?.runner_key, decodeURIComponent('${encAttr(rc.label)}'), '${rc.dist}', '${rc.year}')" style="cursor:pointer"><td style="font-size:11px;font-weight:500">${celdaCarrera(rc, miTop100)}</td><td><span class="dist-badge">${rc.dist}k</span></td><td class="time-val">${rc.time}${badgeRecord(rc.archivo_fuente, currentProfile?.runner_key)}</td><td class="pace-val">${rc.pace}</td><td class="col-pts">${rc.wa ? rc.wa.toLocaleString('es-AR') : '—'}</td>${celdaZapa}</tr>`;
   }).join('')}</tbody></table>`;
 }
 
@@ -6445,6 +7137,40 @@ function encAttr(s) {
 
 function escHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+}
+
+// Texto escrito por usuarios (posts, comentarios): se escapa y los links quedan clickeables
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+function textoConLinks(s) {
+  return escHtml(s).replace(/\bhttps?:\/\/[^\s<]+/gi, m => {
+    const u = m.match(/^.*[^.,;:!?)\]]/)?.[0] || m; // sin el punto o paréntesis final de la oración
+    return `<a href="${u}" target="_blank" rel="noopener nofollow ugc" onclick="event.stopPropagation()">${u.replace(/^https?:\/\/(www\.)?/i, '')}</a>${m.slice(u.length)}`;
+  });
+}
+function primerLink(s) { return (String(s || '').match(URL_RE) || [])[0] || null; }
+
+// Vista previa del primer link de cada post (título, foto, descripción), como Facebook/WhatsApp.
+// La busca la edge function link-preview; se guarda acá para no pedirla dos veces.
+const linkPrevCache = {};
+function vistaPreviaSlot(texto) {
+  const u = primerLink(texto);
+  return u ? `<div class="link-prev-slot" data-url="${escHtml(u)}"></div>` : '';
+}
+function cargarVistasPrevias(cont) {
+  (cont || document).querySelectorAll('.link-prev-slot:not([data-ok])').forEach(slot => {
+    slot.dataset.ok = '1';
+    const url = slot.dataset.url;
+    linkPrevCache[url] = linkPrevCache[url] || fetch(`${SUPABASE_URL}/functions/v1/link-preview?url=${encodeURIComponent(url)}`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+    }).then(r => r.json()).catch(() => ({ ok: false }));
+    linkPrevCache[url].then(p => {
+      if (!p?.ok || !(p.titulo || p.imagen)) return;
+      slot.outerHTML = `<a class="link-prev" href="${escHtml(url)}" target="_blank" rel="noopener nofollow ugc" onclick="event.stopPropagation()">
+        ${p.imagen ? `<img src="${escHtml(p.imagen)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+        <div><small>${escHtml(p.sitio || '')}</small>${p.titulo ? `<b>${escHtml(p.titulo)}</b>` : ''}${p.descripcion ? `<span>${escHtml(p.descripcion)}</span>` : ''}</div>
+      </a>`;
+    });
+  });
 }
 
 function normTxt(s) {

@@ -272,6 +272,13 @@ body{padding-top:env(safe-area-inset-top)}
 .reac-picker button.sel{background:rgba(195,209,0,.25)}
 .follow-btn{margin-left:auto;background:none;border:1.5px solid var(--blue);border-radius:4px;padding:4px 10px;font-family:'DM Sans',sans-serif;font-size:10px;color:var(--blue);cursor:pointer;transition:all .15s;font-weight:600}
 .follow-btn.following{background:var(--blue);color:#000}
+/* Botón "Descargá la app" (Play Store) */
+.btn-play{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:12px;border-radius:8px;background:#1a1a1a;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;text-decoration:none;box-sizing:border-box}
+.btn-play i{font-size:18px;color:var(--accent)}
+/* Botón "Invitar" en el perfil de un corredor sin cuenta */
+.inv-btn{display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:5px 11px;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent);color:#1a1a1a;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer;vertical-align:middle}
+.inv-btn i{font-size:15px}
+.inv-btn:hover{background:none;color:var(--text)}
 /* ─── Mensajes privados ─── */
 .nav-btn{position:relative}
 .nav-badge{position:absolute;top:3px;left:calc(50% + 4px);background:#ff6b6b;color:#fff;border-radius:999px;min-width:16px;height:16px;font-size:9px;font-weight:700;line-height:16px;padding:0 4px;letter-spacing:0;text-align:center}
@@ -639,6 +646,9 @@ body{padding-top:env(safe-area-inset-top)}
       <p><strong>No guardamos ni pedimos ningún dato personal.</strong><br>
       Solo usamos tu email para identificarte. Al registrarte te pedimos tu <strong>nombre de corredor</strong> para buscarte en resultados de carreras públicos.</p>
     </div>
+
+    <!-- Solo en celulares Android desde el navegador (no en la app): lo muestra initAuth -->
+    <a id="authBajarApp" class="btn-play" href="https://play.google.com/store/apps/details?id=runners.online" target="_blank" rel="noopener" style="display:none;margin:0 0 12px"><i class="ti ti-brand-google-play"></i> Descargá la app</a>
 
     <!-- Ingreso con Google (crea la cuenta si no existe) -->
     <button class="btn-google" onclick="loginGoogle()">
@@ -1368,6 +1378,20 @@ body{padding-top:env(safe-area-inset-top)}
 </div>
 
 <!-- MODAL COMPARTIR CARRERAS -->
+<!-- INVITAR A UN CORREDOR (cuando el celular no tiene el menú de compartir, o en la compu) -->
+<div class="modal-overlay hidden" id="invitarModal" onclick="if(event.target===this)hideModal('invitarModal')">
+  <div class="modal-sheet" style="padding-bottom:28px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--accent);letter-spacing:1px">Invitar a <span id="invitarNombre"></span></span>
+      <button onclick="hideModal('invitarModal')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px"><i class="ti ti-x"></i></button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Mandale este mensaje por WhatsApp, Instagram o donde quieras:</div>
+    <textarea id="invitarTexto" rows="4" readonly style="width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;font-family:'DM Sans',sans-serif;font-size:13px;line-height:1.4;background:var(--card);color:var(--text);resize:none"></textarea>
+    <a id="invitarWa" class="btn-confirm" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;text-decoration:none;box-sizing:border-box"><i class="ti ti-brand-whatsapp"></i> Mandar por WhatsApp</a>
+    <button class="btn-skip" style="margin-top:8px" onclick="invitarCopiar()"><i class="ti ti-copy"></i> <span id="invitarCopiarTxt">Copiar mensaje</span></button>
+  </div>
+</div>
+
 <div class="modal-overlay hidden" id="shareModal">
   <div class="modal-sheet" style="padding-bottom:32px;max-height:85vh;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -1635,7 +1659,21 @@ let selectedRunnerName = null;
 let currentPostId = null;
 
 // ─── AUTH ─────────────────────────────────────────────────────────────────────
+// App de Android en Play Store. El botón "Descargá la app" se ve solo en celulares Android
+// desde el navegador (no dentro de la app, ni en la compu ni en iPhone).
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=runners.online';
+function esAndroidWeb() {
+  return /Android/i.test(navigator.userAgent || '') && !ES_APP && !/RunnersOnlineApp/i.test(navigator.userAgent || '');
+}
+function botonPlayHtml() {
+  return esAndroidWeb()
+    ? `<a class="btn-play" href="${PLAY_STORE_URL}" target="_blank" rel="noopener"><i class="ti ti-brand-google-play"></i> Descargá la app</a>`
+    : '';
+}
+
 async function initAuth() {
+  const bajarApp = document.getElementById('authBajarApp');
+  if (bajarApp && esAndroidWeb()) bajarApp.style.display = '';
   cargarCarrerasFueraRanking();
   cargarMedallasDb();
   cargarPublicidades();
@@ -1645,9 +1683,122 @@ async function initAuth() {
     currentUser = session.user;
     await loadProfile();
     hideModal('authModal');
-  } else {
+    await abrirInvitacion();
+  } else if (!(await abrirInvitacion())) {
     showModal('authModal');
   }
+}
+
+// ─── INVITACIONES (runnersonline.com.ar/?c=K7P2QX) ──────────────────────────
+// Link para invitar a un corredor a reclamar su perfil. El código es al azar (tabla
+// invitaciones, se crean con crear_invitaciones desde la base): no muestra el nombre.
+// Abre el perfil del corredor sin pedir cuenta, con un cartel y el botón "Este soy yo".
+const INV_CODIGO = (new URLSearchParams(location.search).get('c') || '').trim().toUpperCase();
+const INV_VALIDO = /^[A-Z2-9]{6}$/.test(INV_CODIGO);
+let invitacion = null;
+
+async function abrirInvitacion() {
+  if (!INV_VALIDO || invitacion) return false;
+  // Se saca el código de la barra de direcciones (si recarga o comparte, no vuelve a contar la visita)
+  try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+  let data = null;
+  try { ({ data } = await sbClient.rpc('resolver_invitacion', { p_codigo: INV_CODIGO })); } catch (e) {}
+  if (!data?.runner_key) return false;
+  invitacion = data;
+  hideModal('authModal');
+  await goToRunner(data.runner_key, data.runner);
+  invMostrarCartel();
+  return true;
+}
+
+function invMostrarCartel() {
+  document.getElementById('invBanner')?.remove();
+  const inv = invitacion;
+  if (!inv) return;
+  const esMio = currentProfile?.runner_key === inv.runner_key;
+  const puesto = inv.pos ? `Estás <b>${inv.pos}${inv.sex === 'F' ? 'ª' : 'º'}</b> en el ranking ${inv.sex === 'F' ? 'de mujeres' : 'de hombres'} de Runners Online. ` : '';
+  let texto, boton = '';
+  if (esMio) {
+    texto = `${puesto}Este es tu perfil, ya está vinculado a tu cuenta.`;
+  } else if (inv.reclamado) {
+    texto = `${puesto}Este perfil ya fue reclamado. Si sos vos y no lo reclamaste, escribinos a <b>${MAIL_RUNNERS_ONLINE}</b>.`;
+  } else {
+    texto = `${puesto}Acá están todos tus resultados. Reclamá tu perfil para sumar tu foto, seguir a otros corredores y aparecer en tu team.`;
+    boton = `<button class="btn-confirm" style="margin-top:10px;width:100%" onclick="invEsteSoyYo()"><i class="ti ti-user-check"></i> Este soy yo</button>`;
+  }
+  document.getElementById('runHdr').insertAdjacentHTML('beforebegin', `
+    <div id="invBanner" style="background:rgba(195,209,0,.12);border:1.5px solid var(--accent);border-radius:10px;padding:12px 14px;margin:6px 0 12px;font-size:13px;line-height:1.45">
+      <div style="font-weight:700;margin-bottom:4px">👋 ¡Hola! Este es tu perfil en Runners Online</div>
+      <div>${texto}</div>${boton}${currentUser ? '' : botonPlayHtml()}
+    </div>`);
+}
+
+async function invEsteSoyYo() {
+  if (!invitacion) return;
+  if (!currentUser) {
+    // Se guarda para vincular apenas entre (sirve también si confirma el mail en otra pestaña o entra con Google)
+    try { localStorage.setItem('invReclamar', JSON.stringify({ k: invitacion.runner_key, n: invitacion.runner, t: Date.now() })); } catch (e) {}
+    showModal('authModal');
+    switchTab('register');
+    return;
+  }
+  await invVincular(invitacion.runner_key, invitacion.runner);
+}
+
+async function invVincular(key, nombre) {
+  if (currentProfile?.runner_key && currentProfile.runner_key !== key) {
+    alert('Tu cuenta ya está vinculada a otro corredor. Si querés cambiarlo, desvinculalo primero desde tu perfil.');
+    return;
+  }
+  if (currentProfile?.runner_key === key) { goTo('perfil'); return; }
+  const { data, error } = await sbClient.rpc('vincular_corredor', { p_runner_key: key, p_nombre: nombre });
+  if (error) { alert('No se pudo vincular: ' + error.message); return; }
+  await recargarPerfilTrasVincular();
+  if (data?.estado === 'pendiente') {
+    mostrarCodigo('atleta', nombre, data.codigo);
+  } else {
+    triggerJoinTeamAutofollow();
+    goTo('perfil');
+  }
+}
+
+// ─── INVITAR (botón en el perfil de un corredor sin cuenta, solo logueados) ──
+// invitar_corredor crea (o reusa) el código del corredor y registra quién invitó.
+// En el celular abre el menú de compartir del teléfono; si no hay, muestra WhatsApp + copiar.
+async function invitarCorredor(key, nombre) {
+  if (!currentUser) { showModal('authModal'); return; }
+  const { data, error } = await sbClient.rpc('invitar_corredor', { p_runner_key: key });
+  if (error || !data?.codigo) { alert(error?.message || 'No se pudo generar la invitación'); return; }
+  const link = `https://runnersonline.com.ar/?c=${data.codigo}`;
+  const texto = data.pos
+    // Sin emojis: el link de WhatsApp (wa.me) en la compu los pierde y llegan como un cuadradito o nada
+    ? `¡Mirá! Estás ${data.pos}${data.sex === 'F' ? 'ª' : 'º'} en el ranking de Runners Online. Entrá a ver tus resultados: ${link}`
+    : `¡Mirá! Encontré tus resultados en Runners Online (${data.carreras} ${data.carreras === 1 ? 'carrera' : 'carreras'}). Entrá a ver tu perfil: ${link}`;
+  const celular = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
+  if (celular && navigator.share) {
+    try { await navigator.share({ text: texto }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  document.getElementById('invitarNombre').textContent = nombre || data.runner || '';
+  document.getElementById('invitarTexto').value = texto;
+  document.getElementById('invitarWa').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  document.getElementById('invitarCopiarTxt').textContent = 'Copiar mensaje';
+  showModal('invitarModal');
+}
+async function invitarCopiar() {
+  const t = document.getElementById('invitarTexto');
+  try { await navigator.clipboard.writeText(t.value); }
+  catch (e) { t.select(); document.execCommand('copy'); }
+  document.getElementById('invitarCopiarTxt').textContent = '¡Copiado!';
+}
+
+// Después de iniciar sesión: si venía de "Este soy yo", vincular (vale por 2 días)
+async function invReclamarPendiente() {
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('invReclamar') || 'null'); localStorage.removeItem('invReclamar'); } catch (e) {}
+  if (!p?.k || Date.now() - (p.t || 0) > 2 * 86400000) return false;
+  await invVincular(p.k, p.n || p.k);
+  return true;
 }
 
 function switchTab(tab) {
@@ -1798,7 +1949,11 @@ sbClient.auth.onAuthStateChange(async (event, session) => {
     hideModal('authModal');
     await loadProfile();
     msjCargar().catch(() => {});
-    if (sessionStorage.getItem('justLoggedIn')) {
+    if (await invReclamarPendiente()) {
+      sessionStorage.removeItem('justLoggedIn');
+    } else if (INV_VALIDO && event === 'INITIAL_SESSION') {
+      // Entró por un link de invitación: el perfil lo abre abrirInvitacion
+    } else if (sessionStorage.getItem('justLoggedIn')) {
       sessionStorage.removeItem('justLoggedIn');
       goTo('runners');
     } else {
@@ -2363,6 +2518,7 @@ async function selectR(key, name) {
 }
 
 async function loadRunner(key) {
+  if (invitacion?.runner_key !== key) document.getElementById('invBanner')?.remove();
   busquedaReqId++;
   document.getElementById('busquedaBox').style.display = 'none';
   document.getElementById('emptyR').style.display = 'none';
@@ -2450,9 +2606,12 @@ async function loadRunner(key) {
 
     // Sobre para mandarle un mensaje: solo si el corredor tiene cuenta (si no, no hay a quién le llegue)
     // y no es el propio perfil
+    // Sin cuenta: botón "Invitar" para que un usuario logueado le mande el link de su perfil
     document.getElementById('runMsj').innerHTML = !EN_APP && runnerProfile?.id && runnerProfile.id !== currentUser?.id
       ? `<button class="msj-icono" title="Mandar mensaje" onclick="abrirChatCon('${runnerProfile.id}','${encAttr(info.runner || '')}')"><i class="ti ti-mail"></i></button>`
-      : '';
+      : (!runnerProfile?.id && currentUser && currentProfile?.runner_key !== key
+        ? `<button class="inv-btn" title="Invitar a Runners Online" onclick="invitarCorredor(decodeURIComponent('${encAttr(key)}'),decodeURIComponent('${encAttr(info.runner || '')}'))"><i class="ti ti-user-plus"></i> Invitar</button>`
+        : '');
 
     const runFollowBox = document.getElementById('runFollowBox');
     if (currentUser && runnerProfile?.id && runnerProfile.id !== currentUser.id) {
@@ -7883,7 +8042,7 @@ initAuth();
 // ─── ANDROID BACK BUTTON (Capacitor) ─────────────────────────────────────────
 function handleBackButton() {
   // Si hay un modal abierto, cerrarlo
-  const modals = ['rankingWaDetalleModal', 'avatarCropModal', 'codigoModal', 'zapaDetalleModal', 'zapaPickerModal', 'rankingCarreraModal', 'newPostModal','comentariosModal', 'linkModal', 'authModal', 'shareModal', 'medalleroModal','notificacionesModal', 'avatarLightboxModal', 'seguidoresModal', 'servicioModal', 'carreraDetalleModal', 'visibilidadMedallasModal', 'clasificacionModal', 'forgotPasswordModal'];
+  const modals = ['invitarModal', 'rankingWaDetalleModal','avatarCropModal', 'codigoModal', 'zapaDetalleModal', 'zapaPickerModal', 'rankingCarreraModal', 'newPostModal','comentariosModal', 'linkModal', 'authModal', 'shareModal', 'medalleroModal','notificacionesModal', 'avatarLightboxModal', 'seguidoresModal', 'servicioModal', 'carreraDetalleModal', 'visibilidadMedallasModal', 'clasificacionModal', 'forgotPasswordModal'];
   for (const id of modals) {
     const el = document.getElementById(id);
     if (el && !el.classList.contains('hidden')) {
